@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-11-30
+
+### Added
+
+- **A one-time "star on GitHub" card for the admin.** On Home, a week after this browser first showed it
+  (and only when the library has songs), the admin sees a short note with a link to the repository. It never
+  blocks anything, and stays gone once dismissed or followed. Members never see it.
+
 ## [0.2.28] - 2026-11-21
 
 ### Added
@@ -516,7 +524,8 @@ The first public release.
 - **Admin console** for users, pending songs, downloads, trash, libraries and yt-dlp updates.
 - **Version reporting** in `lark --version`, `GET /api/v1/info` and the settings pages.
 
-[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.28...HEAD
+[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.29...HEAD
+[0.2.29]: https://github.com/aaronsuns/melarka/compare/v0.2.28...v0.2.29
 [0.2.28]: https://github.com/aaronsuns/melarka/compare/v0.2.27...v0.2.28
 [0.2.27]: https://github.com/aaronsuns/melarka/compare/v0.2.26...v0.2.27
 [0.2.26]: https://github.com/aaronsuns/melarka/compare/v0.2.25...v0.2.26

@@ -1,0 +1,1 @@
+A short, dismissible card on Home asks the admin to star Melarka on GitHub, one week after first use. Members never see it.
