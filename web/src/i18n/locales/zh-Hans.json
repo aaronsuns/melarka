@@ -568,5 +568,8 @@
   "empty.step2": "打开 管理 → 音乐库，点“重新扫描”。",
   "empty.step3": "一两分钟内歌曲就会出现在这里；音乐库很大时会更久。",
   "empty.openLibraries": "打开 管理 → 音乐库",
-  "empty.member": "还没有歌曲。请联系运行这个 Melarka 的人，让他把音乐加入音乐库。"
+  "empty.member": "还没有歌曲。请联系运行这个 Melarka 的人，让他把音乐加入音乐库。",
+  "star.text": "Melarka 免费开源。如果它对你有用，在 GitHub 点个星，能帮更多家庭找到它。",
+  "star.link": "去 GitHub 点星",
+  "star.dismiss": "不用了"
 }

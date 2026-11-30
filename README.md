@@ -5,6 +5,8 @@ Website: **<https://melarka.zexa.se>** (a short tour, screenshots and the one-co
 [![Melarka on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/melarka/about/?utm_source=badge&utm_medium=referral)
 [![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
 
+Free, with no ads. If Melarka is useful to you, a ⭐ star on GitHub (top right) helps other families find it.
+
 # Melarka
 
 Melarka is a music server for a household. Point it at the music folders you already have, and

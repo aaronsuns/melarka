@@ -5,6 +5,7 @@ import { api } from "../api/client";
 import type { TagCount, Track } from "../api/types";
 import { EmptyLibrary } from "../components/EmptyLibrary";
 import { UpdateBanner } from "../components/UpdateBanner";
+import { StarNotice } from "../components/StarNotice";
 import { useAuth } from "../auth/AuthProvider";
 import { RecommendationsSection } from "../components/RecommendationsSection";
 import { useYouTubeOn } from "../videoSources";
@@ -75,6 +76,7 @@ export default function HomePage() {
     <>
       <h1 className="page-title">{BRAND}</h1>
       {user?.role === "admin" && <UpdateBanner />}
+      {user?.role === "admin" && loaded && recent.length > 0 && <StarNotice />}
       {loaded && recent.length === 0 && pending.length === 0 && <EmptyLibrary />}
       {/* One row of equal quick-play buttons. */}
       <div className="quick-actions">

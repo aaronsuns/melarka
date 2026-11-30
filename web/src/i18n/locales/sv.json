@@ -576,5 +576,8 @@
   "empty.step2": "Öppna Admin → Bibliotek och tryck på Skanna om.",
   "empty.step3": "Låtarna dyker upp här inom en minut eller två; stora bibliotek tar längre tid.",
   "empty.openLibraries": "Öppna Admin → Bibliotek",
-  "empty.member": "Det finns inga låtar än. Be den som driver den här Melarka att lägga till musik i biblioteket."
+  "empty.member": "Det finns inga låtar än. Be den som driver den här Melarka att lägga till musik i biblioteket.",
+  "star.text": "Melarka är gratis och öppen källkod. Om den är till nytta hjälper en stjärna på GitHub andra familjer att hitta den.",
+  "star.link": "Stjärnmärk på GitHub",
+  "star.dismiss": "Nej tack"
 }
