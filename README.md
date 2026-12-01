@@ -414,7 +414,7 @@ upgrade to 0.2.22 have it switched on as well; the server's log says so at every
 ## Support
 
 Melarka is free. If it saves your family a subscription and you'd like to say thanks, you can
-[buy me a coffee or send Bitcoin](https://zexa.se/support). Stars, bug reports and ideas help just as much: tell us what is missing in
+[buy me a coffee or send Bitcoin](https://zexa.se/support?ref=gh-melarka). Stars, bug reports and ideas help just as much: tell us what is missing in
 [Discussions](https://github.com/aaronsuns/melarka/discussions) or open an
 [issue](https://github.com/aaronsuns/melarka/issues) (the "Feedback and ideas" link under Settings in the app goes there).
 
