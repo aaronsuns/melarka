@@ -49,7 +49,7 @@ With Docker, put `LARK_ADMIN_PASSWORD` (and any key) in `.env`, which the compos
 | `ffmpeg_path` | `ffmpeg` | ffmpeg binary, looked up on `PATH` unless absolute |
 | `ffprobe_path` | `ffprobe` | ffprobe binary (tags, durations, embedded lyrics) |
 | `ytdlp_path` | `yt-dlp` | yt-dlp binary; an updated copy in `<data dir>/bin/yt-dlp` takes precedence |
-| `ytdlp_update_interval` | `24h` | how often Melarka updates yt-dlp by itself, after the update at start (at least `1h`; `0s` = only at start and by the button in Admin → System). Admin → System shows the last result |
+| `ytdlp_update_interval` | `24h` | how often Melarka updates yt-dlp by itself, after the update at start (at least `1h`; `0s` = only at start and by the button in Admin → System). Admin → System shows the last result. With it on, three out-of-date-looking YouTube failures in a row also start an update at once (at most one an hour) |
 | `transcode` | | transcoding settings |
 | `transcode.cache_max_bytes` | `21474836480` (20 GiB) | cap on the transcode cache |
 | `transcode.max_concurrent` | `2` | ffmpeg processes at once |

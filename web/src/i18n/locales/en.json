@@ -226,6 +226,7 @@
   "admin.system.health.outdated": "YouTube lookups failed {streak} times in a row, last {when}: this yt-dlp looks out of date. Press “Update yt-dlp”.",
   "admin.system.health.blocked": "YouTube refused {streak} requests in a row, last {when}. This usually passes; if it lasts, this server's address may be blocked: try a proxy (HTTPS_PROXY, see the install guide).",
   "admin.system.health.network": "This server could not reach YouTube {streak} times in a row, last {when}. Check its internet connection, DNS and proxy (HTTPS_PROXY).",
+  "admin.system.sourceAuto": "The last update started by itself because YouTube lookups kept failing.",
   "admin.system.autoOn": "Updates itself every {hours} h.", "admin.system.autoOff": "Automatic updates are off (ytdlp_update_interval: 0s).", "admin.system.lastOk": "Last successful update: {when}", "admin.system.lastFailed": "The last update failed ({when}): {error}",
   "admin.system.pingTitle": "Count this install",
   "admin.system.pingExplain": "On by default. About once a week this server tells melarka.zexa.se that one more home runs Melarka: a random install number, the Melarka version, the operating system, whether it runs in Docker, and the rough number of users and songs (ranges such as 2–5 or 1000–9999). Nothing else: no names, no songs, no addresses, and the site keeps no IP addresses. Turning it off deletes the number.",

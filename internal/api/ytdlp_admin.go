@@ -69,7 +69,13 @@ func (s *Server) ytdlpInfoBody(version, path string) map[string]any {
 // recordedUpdate runs updateYtDlp and remembers the outcome for Admin →
 // System. source is "startup", "scheduled" or "admin".
 func (s *Server) recordedUpdate(ctx context.Context, source string) (version, path string, err error) {
+	before, beforeErr := s.YT.Version(ctx)
 	version, path, err = s.updateYtDlp(ctx)
+	// A different yt-dlp gets a clean record: the warning about the old one
+	// no longer applies. The same version keeps it: updating did not help.
+	if err == nil && beforeErr == nil && version != before && s.YtHealth != nil {
+		s.YtHealth.Reset()
+	}
 	now := time.Now().Unix()
 	s.ytdlpStatMu.Lock()
 	defer s.ytdlpStatMu.Unlock()
@@ -265,7 +271,47 @@ func (s *Server) StartYtDlpMaintenance(ctx context.Context, every time.Duration)
 	s.ytdlpEvery = every
 	s.ytdlpStatMu.Unlock()
 	s.preferImageYtDlp(ctx, ytdlpVersionOf)
+	if every > 0 {
+		s.installAutoUpdate(ctx)
+	}
 	go s.ytdlpUpdateLoop(ctx, every)
+}
+
+// ytdlpAutoStreak is how many YouTube failures in a row that read as an
+// out-of-date yt-dlp start an update by themselves; ytdlpAutoCooldown is the
+// least time between two such updates (one that fixes nothing must not turn
+// into a request to GitHub for every failed search).
+const (
+	ytdlpAutoStreak   = 3
+	ytdlpAutoCooldown = time.Hour
+)
+
+// installAutoUpdate makes repeated out-of-date failures start an update at
+// once, instead of waiting for the next scheduled one. Not installed when the
+// admin turned automatic updates off (ytdlp_update_interval: 0s).
+func (s *Server) installAutoUpdate(ctx context.Context) {
+	if s.YtHealth == nil {
+		return
+	}
+	s.YtHealth.OnFailure(func(h ytdlp.HealthSnapshot) { s.maybeAutoUpdate(ctx, h) })
+}
+
+// maybeAutoUpdate starts a background update when h is a run of
+// ytdlpAutoStreak or more out-of-date failures and none started in the last
+// ytdlpAutoCooldown. It returns at once.
+func (s *Server) maybeAutoUpdate(ctx context.Context, h ytdlp.HealthSnapshot) {
+	if h.Kind != ytdlp.KindOutdated || h.Streak < ytdlpAutoStreak {
+		return
+	}
+	s.ytdlpAutoMu.Lock()
+	if !s.ytdlpAutoLast.IsZero() && time.Since(s.ytdlpAutoLast) < ytdlpAutoCooldown {
+		s.ytdlpAutoMu.Unlock()
+		return
+	}
+	s.ytdlpAutoLast = time.Now()
+	s.ytdlpAutoMu.Unlock()
+	s.Log.Warn("ytdlp: YouTube keeps failing like an out-of-date yt-dlp, updating it", "failures_in_a_row", h.Streak)
+	go s.backgroundYtDlpUpdate(ctx, "auto")
 }
 
 // ytdlpUpdateLoop is the startup update followed by the scheduled ones.

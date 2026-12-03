@@ -132,7 +132,7 @@ export interface YtdlpInfo {
   auto_update_every_s?: number;
   last_attempt?: number;
   last_success?: number;
-  last_source?: "startup" | "scheduled" | "admin";
+  last_source?: "startup" | "scheduled" | "auto" | "admin";
   /** The last attempt's failure, "" if it worked. */
   last_error?: string;
   /** Present while YouTube lookups keep failing for a reason that is the server's or yt-dlp's. */

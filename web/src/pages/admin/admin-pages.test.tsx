@@ -442,6 +442,19 @@ test("one YouTube failure is not worth an admin warning", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
+test("says when the last yt-dlp update started by itself after YouTube kept failing", async () => {
+  renderWithApp(<SystemPage />, {
+    role: "admin",
+    path: "/admin/system",
+    routes: {
+      "GET /api/v1/admin/ytdlp": () => ({
+        body: { version: "2026.09.01", path: "/data/yt-dlp", auto_update_every_s: 86400, last_attempt: 1_800_000_000, last_success: 1_800_000_000, last_source: "auto", last_error: "" },
+      }),
+    },
+  });
+  expect(await screen.findByText("上次更新是自动触发的，因为 YouTube 请求一直失败。")).toBeInTheDocument();
+});
+
 test("says so when automatic yt-dlp updates are off", async () => {
   renderWithApp(<SystemPage />, {
     role: "admin",

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -203,3 +204,136 @@ type failingRunner struct{ err error }
 
 func (f failingRunner) Output(context.Context, []string) ([]byte, error)     { return nil, f.err }
 func (f failingRunner) Stream(context.Context, []string, func(string)) error { return f.err }
+
+// versionStub is a yt-dlp whose --version is ver and whose "-U" does nothing.
+type versionStub struct{ ver string }
+
+func (v versionStub) Output(_ context.Context, args []string) ([]byte, error) {
+	if len(args) > 0 && args[0] == "--version" {
+		return []byte(v.ver + "\n"), nil
+	}
+	return nil, nil
+}
+func (v versionStub) Stream(context.Context, []string, func(string)) error { return nil }
+
+// failOutdated reports n out-of-date failures (a search that yt-dlp cannot read).
+func failOutdated(h *ytdlp.Health, n int) {
+	r := ytdlp.ObservedRunner{Runner: failingRunner{errors.New("ERROR: Unable to extract initial player response")}, Health: h}
+	for range n {
+		r.Output(context.Background(), []string{"ytsearch5:x"})
+	}
+}
+
+// autoUpdateServer is a server whose yt-dlp update runs a script that counts
+// its runs in the returned file and reports newVer.
+func autoUpdateServer(t *testing.T, oldVer, newVer string) (*Server, string) {
+	t.Helper()
+	s, _ := newTestServer(t)
+	counter := filepath.Join(t.TempDir(), "runs")
+	src := filepath.Join(t.TempDir(), "image-yt-dlp")
+	writeScript(t, src, `echo x >> `+counter+`; echo `+newVer)
+	s.YtDlpPath = src
+	s.YtDlpBin = filepath.Join(t.TempDir(), "bin", "yt-dlp")
+	s.YT = &ytdlp.Client{Runner: versionStub{oldVer}}
+	s.YtHealth = &ytdlp.Health{}
+	return s, counter
+}
+
+func runCount(t *testing.T, counter string) int {
+	t.Helper()
+	b, err := os.ReadFile(counter)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Count(string(b), "x")
+}
+
+func waitUntil(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !ok() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// A new yt-dlp starts with a clean record; the same version keeps the
+// warning, because updating did not help.
+func TestUpdateClearsHealthOnlyWhenTheVersionChanged(t *testing.T) {
+	for _, c := range []struct {
+		name, newVer string
+		wantStreak   int
+	}{{"new version", "2.0", 0}, {"same version", "1.0", 3}} {
+		t.Run(c.name, func(t *testing.T) {
+			s, _ := autoUpdateServer(t, "1.0", c.newVer)
+			failOutdated(s.YtHealth, 3)
+			if _, _, err := s.recordedUpdate(context.Background(), "admin"); err != nil {
+				t.Fatal(err)
+			}
+			if got := s.YtHealth.Snapshot().Streak; got != c.wantStreak {
+				t.Fatalf("streak after update = %d, want %d", got, c.wantStreak)
+			}
+		})
+	}
+}
+
+// Three out-of-date failures in a row start one update, whatever the
+// schedule says; a fourth does not start another within the cooldown.
+func TestRepeatedOutdatedFailuresStartAnUpdate(t *testing.T) {
+	s, counter := autoUpdateServer(t, "1.0", "2.0")
+	s.installAutoUpdate(context.Background())
+
+	failOutdated(s.YtHealth, 2)
+	time.Sleep(50 * time.Millisecond)
+	if runCount(t, counter) != 0 {
+		t.Fatal("updated after two failures")
+	}
+	failOutdated(s.YtHealth, 1)
+	waitUntil(t, "the automatic update", func() bool {
+		s.ytdlpStatMu.Lock()
+		defer s.ytdlpStatMu.Unlock()
+		return s.ytdlpStat.Source == "auto" && s.ytdlpStat.Success != 0
+	})
+	if s.YtHealth.Snapshot().Streak != 0 {
+		t.Fatal("the new version did not clear the failures")
+	}
+	failOutdated(s.YtHealth, 5) // a fresh run of failures inside the cooldown
+	time.Sleep(100 * time.Millisecond)
+	if n := runCount(t, counter); n != 1 {
+		t.Fatalf("%d updates, want 1 (cooldown)", n)
+	}
+}
+
+// Only an out-of-date yt-dlp is fixed by updating it: a refusal or a network
+// problem is not.
+func TestOtherFailuresDoNotStartAnUpdate(t *testing.T) {
+	s, counter := autoUpdateServer(t, "1.0", "2.0")
+	s.installAutoUpdate(context.Background())
+	r := ytdlp.ObservedRunner{Runner: failingRunner{errors.New("HTTP Error 429: Too Many Requests")}, Health: s.YtHealth}
+	for range 6 {
+		r.Output(context.Background(), []string{"ytsearch5:x"})
+	}
+	time.Sleep(100 * time.Millisecond)
+	if runCount(t, counter) != 0 {
+		t.Fatal("updated because YouTube refused")
+	}
+}
+
+// ytdlp_update_interval: 0s means no automatic updates, this one included.
+func TestNoAutoUpdateWhenSchedulingIsOff(t *testing.T) {
+	s, counter := autoUpdateServer(t, "1.0", "2.0")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s.StartYtDlpMaintenance(ctx, 0)
+	waitUntil(t, "the startup update", func() bool { return runCount(t, counter) == 1 })
+	failOutdated(s.YtHealth, 5)
+	time.Sleep(100 * time.Millisecond)
+	if n := runCount(t, counter); n != 1 {
+		t.Fatalf("%d updates, want only the one at start", n)
+	}
+}

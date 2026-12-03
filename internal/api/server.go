@@ -93,6 +93,10 @@ type Server struct {
 	// YtHealth is the run of YouTube failures that point at the server or
 	// yt-dlp, fed by every yt-dlp call (ytdlp.ObservedRunner); nil = unknown.
 	YtHealth *ytdlp.Health
+	// ytdlpAutoMu guards ytdlpAutoLast, when the last health-triggered
+	// update started (zero = never): see maybeAutoUpdate.
+	ytdlpAutoMu   sync.Mutex
+	ytdlpAutoLast time.Time
 	// UsagePing is the opt-in anonymous install count (Admin → System).
 	UsagePing *usageping.Service
 	// UpdateCheck is the daily newer-release check shown to admins (Admin → System).

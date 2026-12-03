@@ -226,6 +226,7 @@
   "admin.system.health.outdated": "YouTube-förfrågningar har misslyckats {streak} gånger i rad, senast {when}: den här yt-dlp verkar vara föråldrad. Tryck på ”Uppdatera yt-dlp”.",
   "admin.system.health.blocked": "YouTube har nekat {streak} förfrågningar i rad, senast {when}. Det går oftast över; om det håller i sig kan serverns adress vara blockerad: prova en proxy (HTTPS_PROXY, se installationsguiden).",
   "admin.system.health.network": "Servern nådde inte YouTube {streak} gånger i rad, senast {when}. Kontrollera serverns internetanslutning, DNS och proxy (HTTPS_PROXY).",
+  "admin.system.sourceAuto": "Den senaste uppdateringen startade av sig själv eftersom YouTube-förfrågningarna fortsatte att misslyckas.",
   "admin.system.autoOn": "Uppdaterar sig själv var {hours}:e timme.", "admin.system.autoOff": "Automatiska uppdateringar är avstängda (ytdlp_update_interval: 0s).", "admin.system.lastOk": "Senaste lyckade uppdatering: {when}", "admin.system.lastFailed": "Senaste uppdateringen misslyckades ({when}): {error}",
   "admin.system.pingTitle": "Räkna med den här installationen",
   "admin.system.pingExplain": "På som standard. Ungefär en gång i veckan berättar servern för melarka.zexa.se att ett hem till använder Melarka: ett slumpmässigt installationsnummer, Melarka-versionen, operativsystemet, om den körs i Docker och ungefär hur många användare och låtar det finns (intervall som 2–5 eller 1000–9999). Inget annat: inga namn, inga låtar, inga adresser, och sajten sparar inga IP-adresser. Stänger du av det raderas numret.",

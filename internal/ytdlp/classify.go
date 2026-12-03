@@ -68,6 +68,7 @@ type Health struct {
 	kind   Kind
 	streak int
 	last   time.Time
+	onFail func(HealthSnapshot)
 }
 
 // HealthSnapshot is Health at one moment; Streak 0 means no current problem.
@@ -79,14 +80,39 @@ type HealthSnapshot struct {
 
 func (h *Health) record(err error, now time.Time) {
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	if err == nil {
 		h.kind, h.streak = KindUnknown, 0
+		h.mu.Unlock()
 		return
 	}
-	if k := Classify(err.Error()); k.Systemic() {
-		h.kind, h.streak, h.last = k, h.streak+1, now
+	k := Classify(err.Error())
+	if !k.Systemic() {
+		h.mu.Unlock()
+		return
 	}
+	h.kind, h.streak, h.last = k, h.streak+1, now
+	snap, f := HealthSnapshot{Kind: h.kind, Streak: h.streak, Last: h.last}, h.onFail
+	h.mu.Unlock()
+	if f != nil {
+		f(snap) // outside the lock: f may read the Health again
+	}
+}
+
+// Reset ends the run of failures: used when yt-dlp was replaced, so the
+// new binary starts with a clean record.
+func (h *Health) Reset() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.kind, h.streak = KindUnknown, 0
+}
+
+// OnFailure sets f to be called after every systemic failure with the
+// updated run (nil removes it). f runs on the failing call's goroutine, so
+// it must be quick and must not block.
+func (h *Health) OnFailure(f func(HealthSnapshot)) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.onFail = f
 }
 
 // Snapshot is the current run of systemic failures.

@@ -100,6 +100,7 @@ function YtdlpAutoUpdate({ info }: { info: YtdlpInfo }) {
       {info.last_success ? (
         <p className="muted small">{t("admin.system.lastOk", { when: when(info.last_success) })}</p>
       ) : null}
+      {info.last_source === "auto" && !info.last_error ? <p className="muted small">{t("admin.system.sourceAuto")}</p> : null}
       {info.health && info.health.streak >= HEALTH_MIN_STREAK ? (
         <p className="error small" role="alert">
           {t(`admin.system.health.${info.health.kind}`, { streak: info.health.streak, when: when(info.health.last) })}

@@ -15,6 +15,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
   YouTube failures in a row that point at the server (this yt-dlp looks out of date, YouTube is refusing it, or no
   route to YouTube) with the fix: update yt-dlp, wait or try a proxy, check the connection. One unavailable video
   never raises it, and a success clears it. A download that fails because yt-dlp is out of date says so on its row.
+- **When YouTube lookups keep failing like an out-of-date yt-dlp, Melarka updates it at once.** After three such
+  failures in a row it starts an update without waiting for the next scheduled one (at most one an hour, and not
+  when `ytdlp_update_interval` is `0s`). A new version clears the warning in Admin → System; if the update brings
+  the same version, the warning stays, so the admin knows updating did not help.
 - **yt-dlp now updates itself every 24 hours, not only at start.** A server that is never restarted no longer
   keeps a yt-dlp that YouTube has broken. Set `ytdlp_update_interval` in `config.yaml` (at least `1h`; `0s` keeps
   the old behaviour: at start and by the button).
