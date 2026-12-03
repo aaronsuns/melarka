@@ -358,3 +358,31 @@ func TestVideoSourcesEnv(t *testing.T) {
 		t.Errorf("bad value: %v", err)
 	}
 }
+
+func TestYtDlpUpdateInterval(t *testing.T) {
+	load := func(yaml string) (Config, error) {
+		dir := t.TempDir()
+		t.Setenv("LARK_DATA_DIR", dir)
+		cfg := filepath.Join(dir, "c.yaml")
+		if err := os.WriteFile(cfg, []byte(yaml), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("LARK_CONFIG", cfg)
+		return Load()
+	}
+	for _, c := range []struct {
+		yaml    string
+		want    time.Duration
+		wantErr bool
+	}{
+		{"", 24 * time.Hour, false},
+		{"ytdlp_update_interval: 6h", 6 * time.Hour, false},
+		{"ytdlp_update_interval: 0s", 0, false},
+		{"ytdlp_update_interval: 30m", 0, true},
+	} {
+		got, err := load(c.yaml)
+		if (err != nil) != c.wantErr || (!c.wantErr && got.YtDlpUpdateInterval != c.want) {
+			t.Errorf("%q: interval %v, err %v; want %v (err %v)", c.yaml, got.YtDlpUpdateInterval, err, c.want, c.wantErr)
+		}
+	}
+}

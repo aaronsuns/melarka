@@ -31,7 +31,53 @@ func (s *Server) ytdlpInfo(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]string{"version": v, "path": s.resolvedYtDlpBin()})
+	writeJSON(w, 200, s.ytdlpInfoBody(v, s.resolvedYtDlpBin()))
+}
+
+// ytdlpUpdateStatus is the outcome of the last yt-dlp update, whoever
+// started it (see recordedUpdate).
+type ytdlpUpdateStatus struct {
+	Attempt int64  // unix time of the last attempt, 0 = none since start
+	Success int64  // unix time of the last success, 0 = none since start
+	Error   string // the last attempt's failure (one short line), "" if it worked
+	Source  string // "startup", "scheduled" or "admin"
+}
+
+// ytdlpInfoBody is the JSON for GET /admin/ytdlp and the update endpoint:
+// the running version and path, and the last update's result.
+func (s *Server) ytdlpInfoBody(version, path string) map[string]any {
+	s.ytdlpStatMu.Lock()
+	st, every := s.ytdlpStat, s.ytdlpEvery
+	s.ytdlpStatMu.Unlock()
+	out := map[string]any{"version": version, "path": path, "auto_update_every_s": int64(every / time.Second)}
+	if st.Attempt != 0 {
+		out["last_attempt"] = st.Attempt
+		out["last_source"] = st.Source
+		out["last_error"] = st.Error
+	}
+	if st.Success != 0 {
+		out["last_success"] = st.Success
+	}
+	return out
+}
+
+// recordedUpdate runs updateYtDlp and remembers the outcome for Admin →
+// System. source is "startup", "scheduled" or "admin".
+func (s *Server) recordedUpdate(ctx context.Context, source string) (version, path string, err error) {
+	version, path, err = s.updateYtDlp(ctx)
+	now := time.Now().Unix()
+	s.ytdlpStatMu.Lock()
+	defer s.ytdlpStatMu.Unlock()
+	s.ytdlpStat.Attempt, s.ytdlpStat.Source = now, source
+	if err != nil {
+		s.ytdlpStat.Error = ytdlp.LastLine(err.Error())
+		if s.ytdlpStat.Error == "" {
+			s.ytdlpStat.Error = "update failed"
+		}
+	} else {
+		s.ytdlpStat.Error, s.ytdlpStat.Success = "", now
+	}
+	return version, path, err
 }
 
 // copyYtDlpBinary resolves src (a bare command name looked up on PATH, or an
@@ -101,12 +147,12 @@ const ytdlpUpdateTimeout = 2 * time.Minute
 func (s *Server) ytdlpUpdate(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), ytdlpUpdateTimeout)
 	defer cancel()
-	v, path, err := s.updateYtDlp(ctx)
+	v, path, err := s.recordedUpdate(ctx, "admin")
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]string{"version": v, "path": path})
+	writeJSON(w, 200, s.ytdlpInfoBody(v, path))
 }
 
 // updateYtDlp is the update itself, shared by the admin endpoint and the
@@ -206,17 +252,42 @@ func (s *Server) preferImageYtDlp(ctx context.Context, versionOf func(ctx contex
 // StartYtDlpMaintenance runs at server start: the image's yt-dlp wins if it
 // is newer than the data-dir copy, then one self-update (the same code path
 // as POST /admin/ytdlp/update, so it shares its mutex) runs in the
-// background, bounded by ytdlpUpdateTimeout. It never blocks startup.
-func (s *Server) StartYtDlpMaintenance(ctx context.Context) {
+// background, bounded by ytdlpUpdateTimeout. It never blocks startup. With
+// every > 0 the update then repeats at that interval until ctx ends: a
+// server that is never restarted must not keep a yt-dlp YouTube has broken.
+func (s *Server) StartYtDlpMaintenance(ctx context.Context, every time.Duration) {
+	s.ytdlpStatMu.Lock()
+	s.ytdlpEvery = every
+	s.ytdlpStatMu.Unlock()
 	s.preferImageYtDlp(ctx, ytdlpVersionOf)
-	go func() {
-		uctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ytdlpUpdateTimeout)
-		defer cancel()
-		v, path, err := s.updateYtDlp(uctx)
-		if err != nil {
-			s.Log.Warn("ytdlp startup: self-update failed", "err", err)
+	go s.ytdlpUpdateLoop(ctx, every)
+}
+
+// ytdlpUpdateLoop is the startup update followed by the scheduled ones.
+func (s *Server) ytdlpUpdateLoop(ctx context.Context, every time.Duration) {
+	s.backgroundYtDlpUpdate(ctx, "startup")
+	if every <= 0 {
+		return
+	}
+	t := time.NewTicker(every)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
 			return
+		case <-t.C:
+			s.backgroundYtDlpUpdate(ctx, "scheduled")
 		}
-		s.Log.Info("ytdlp startup: self-update done", "version", v, "path", path)
-	}()
+	}
+}
+
+func (s *Server) backgroundYtDlpUpdate(ctx context.Context, source string) {
+	uctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), ytdlpUpdateTimeout)
+	defer cancel()
+	v, path, err := s.recordedUpdate(uctx, source)
+	if err != nil {
+		s.Log.Warn("ytdlp "+source+": self-update failed", "err", err)
+		return
+	}
+	s.Log.Info("ytdlp "+source+": self-update done", "version", v, "path", path)
 }

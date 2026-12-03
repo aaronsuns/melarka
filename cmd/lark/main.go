@@ -283,8 +283,9 @@ func run(log *slog.Logger) error {
 		log.Info("channels disabled (channels.enabled: false)")
 	}
 	// Image yt-dlp wins if newer than the data-dir copy; then one background
-	// self-update (YouTube breaks old yt-dlp releases often).
-	srv.StartYtDlpMaintenance(ctx)
+	// self-update, repeated every ytdlp_update_interval (YouTube breaks old
+	// yt-dlp releases often).
+	srv.StartYtDlpMaintenance(ctx, cfg.YtDlpUpdateInterval)
 	hs := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()

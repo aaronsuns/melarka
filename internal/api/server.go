@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -82,6 +83,13 @@ type Server struct {
 	YtDlpBin  string
 	YtDlpPath string
 	ytdlpMu   sync.Mutex
+	// ytdlpStat is the result of the last update (any source), shown in
+	// Admin → System; ytdlpStatMu is separate from ytdlpMu so reading it
+	// never waits for a running update. ytdlpEvery is the interval of the
+	// scheduled update (0 = off), set by StartYtDlpMaintenance.
+	ytdlpStatMu sync.Mutex
+	ytdlpStat   ytdlpUpdateStatus
+	ytdlpEvery  time.Duration
 	// UsagePing is the opt-in anonymous install count (Admin → System).
 	UsagePing *usageping.Service
 	// UpdateCheck is the daily newer-release check shown to admins (Admin → System).

@@ -215,6 +215,7 @@
   "admin.system.updateNotes": "更新说明",
   "admin.system.updateHow": "使用 Docker：在 docker-compose.yml 所在目录运行 docker compose pull，再运行 docker compose up -d。建议先备份 data/lark.db。",
   "admin.system.updateDismiss": "忽略",
+  "admin.system.autoOn": "每 {hours} 小时自动更新一次。", "admin.system.autoOff": "自动更新已关闭（ytdlp_update_interval: 0s）。", "admin.system.lastOk": "上次更新成功：{when}", "admin.system.lastFailed": "上次更新失败（{when}）：{error}",
   "admin.system.pingTitle": "算上这一台",
   "admin.system.pingExplain": "默认开启。大约每周一次，这台服务器告诉 melarka.zexa.se “又多了一个家庭在用”：发送一个随机编号、Melarka 版本号、操作系统、是否在 Docker 里运行，以及大致的用户数和歌曲数（只给范围，比如 2–5、1000–9999）。别的什么都不发：没有用户名、歌曲或地址，网站也不保存 IP 地址。关掉时会删除这个编号。",
   "admin.system.pingLabel": "每周发送匿名计数",

@@ -152,24 +152,28 @@ func (c ChannelsConfig) validate() error {
 var refreshAtRe = regexp.MustCompile(`^([01]?[0-9]|2[0-3]):[0-5][0-9]$`)
 
 type Config struct {
-	DataDir         string                `yaml:"-"`
-	Listen          string                `yaml:"-"`
-	AdminUser       string                `yaml:"-"`
-	AdminPassword   string                `yaml:"-"`
-	FFmpegPath      string                `yaml:"ffmpeg_path"`
-	FFprobePath     string                `yaml:"ffprobe_path"`
-	YtDlpPath       string                `yaml:"ytdlp_path"`
-	MusicRoot       string                `yaml:"music_root"`
-	Language        string                `yaml:"language"`
-	Libraries       []LibrarySeed         `yaml:"libraries"`
-	Transcode       TranscodeConfig       `yaml:"transcode"`
-	Tagging         TaggingConfig         `yaml:"tagging"`
-	Lyrics          LyricsConfig          `yaml:"lyrics"`
-	Artwork         ArtworkConfig         `yaml:"artwork"`
-	Loudness        LoudnessConfig        `yaml:"loudness"`
-	Recommendations RecommendationsConfig `yaml:"recommendations"`
-	Downloads       DownloadsConfig       `yaml:"downloads"`
-	Channels        ChannelsConfig        `yaml:"channels"`
+	DataDir       string `yaml:"-"`
+	Listen        string `yaml:"-"`
+	AdminUser     string `yaml:"-"`
+	AdminPassword string `yaml:"-"`
+	FFmpegPath    string `yaml:"ffmpeg_path"`
+	FFprobePath   string `yaml:"ffprobe_path"`
+	YtDlpPath     string `yaml:"ytdlp_path"`
+	// YtDlpUpdateInterval is how often the server updates yt-dlp by itself
+	// (YouTube breaks old releases within weeks): default 24h, at least 1h;
+	// 0 = only at start and by the admin's button (write "0s" in YAML).
+	YtDlpUpdateInterval time.Duration         `yaml:"ytdlp_update_interval"`
+	MusicRoot           string                `yaml:"music_root"`
+	Language            string                `yaml:"language"`
+	Libraries           []LibrarySeed         `yaml:"libraries"`
+	Transcode           TranscodeConfig       `yaml:"transcode"`
+	Tagging             TaggingConfig         `yaml:"tagging"`
+	Lyrics              LyricsConfig          `yaml:"lyrics"`
+	Artwork             ArtworkConfig         `yaml:"artwork"`
+	Loudness            LoudnessConfig        `yaml:"loudness"`
+	Recommendations     RecommendationsConfig `yaml:"recommendations"`
+	Downloads           DownloadsConfig       `yaml:"downloads"`
+	Channels            ChannelsConfig        `yaml:"channels"`
 	// YouTubeFeedURL is where channel feeds are read (LARK_YOUTUBE_FEED_URL;
 	// tests and e2e point it at a local server).
 	YouTubeFeedURL string `yaml:"-"`
@@ -223,21 +227,22 @@ func (c Config) PreviewRoot() string {
 
 func Load() (Config, error) {
 	c := Config{
-		DataDir:         env("LARK_DATA_DIR", "/data"),
-		Listen:          env("LARK_LISTEN", ":4600"),
-		FFmpegPath:      "ffmpeg",
-		FFprobePath:     "ffprobe",
-		YtDlpPath:       "yt-dlp",
-		MusicRoot:       "/music",
-		Language:        "en",
-		Transcode:       TranscodeConfig{CacheMaxBytes: 20 << 30, MaxConcurrent: 2, Nice: true},
-		Tagging:         TaggingConfig{FolderRules: DefaultFolderRules(), LastFMMinCount: 10},
-		Lyrics:          LyricsConfig{Providers: []string{"embedded", "lrclib", "netease", "qq", "kugou"}, PrefetchInterval: 3 * time.Second},
-		Artwork:         ArtworkConfig{Providers: []string{"embedded", "folder", "itunes", "netease", "qq"}, PrefetchInterval: 3 * time.Second},
-		Loudness:        LoudnessConfig{Enabled: true, Gap: 2 * time.Second, RetryFailedAfter: 720 * time.Hour},
-		Recommendations: RecommendationsConfig{Enabled: true, RefreshAt: "02:30"},
-		Downloads:       DownloadsConfig{MinFreeGB: 10},
-		Channels:        ChannelsConfig{Enabled: true, PollInterval: 2 * time.Hour, KeepDays: 10, InitialBackfill: 3, MaxGB: 200, PreviewTTL: 24 * time.Hour, PreviewMaxGB: 10},
+		DataDir:             env("LARK_DATA_DIR", "/data"),
+		Listen:              env("LARK_LISTEN", ":4600"),
+		FFmpegPath:          "ffmpeg",
+		FFprobePath:         "ffprobe",
+		YtDlpPath:           "yt-dlp",
+		YtDlpUpdateInterval: 24 * time.Hour,
+		MusicRoot:           "/music",
+		Language:            "en",
+		Transcode:           TranscodeConfig{CacheMaxBytes: 20 << 30, MaxConcurrent: 2, Nice: true},
+		Tagging:             TaggingConfig{FolderRules: DefaultFolderRules(), LastFMMinCount: 10},
+		Lyrics:              LyricsConfig{Providers: []string{"embedded", "lrclib", "netease", "qq", "kugou"}, PrefetchInterval: 3 * time.Second},
+		Artwork:             ArtworkConfig{Providers: []string{"embedded", "folder", "itunes", "netease", "qq"}, PrefetchInterval: 3 * time.Second},
+		Loudness:            LoudnessConfig{Enabled: true, Gap: 2 * time.Second, RetryFailedAfter: 720 * time.Hour},
+		Recommendations:     RecommendationsConfig{Enabled: true, RefreshAt: "02:30"},
+		Downloads:           DownloadsConfig{MinFreeGB: 10},
+		Channels:            ChannelsConfig{Enabled: true, PollInterval: 2 * time.Hour, KeepDays: 10, InitialBackfill: 3, MaxGB: 200, PreviewTTL: 24 * time.Hour, PreviewMaxGB: 10},
 	}
 	c.OfflineCache = true
 	c.UsagePing = true
@@ -293,6 +298,9 @@ func Load() (Config, error) {
 			return c, fmt.Errorf("LARK_VIDEO_SOURCES %q: %w", v, err)
 		}
 		c.VideoSources = srcs
+	}
+	if c.YtDlpUpdateInterval != 0 && c.YtDlpUpdateInterval < time.Hour {
+		return c, fmt.Errorf("ytdlp_update_interval %s: 0s (off) or at least 1h (with a unit)", c.YtDlpUpdateInterval)
 	}
 	if !refreshAtRe.MatchString(c.Recommendations.RefreshAt) {
 		return c, fmt.Errorf("recommendations.refresh_at %q: want HH:MM (00:00–23:59)", c.Recommendations.RefreshAt)

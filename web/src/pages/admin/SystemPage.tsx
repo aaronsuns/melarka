@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "../../api/client";
+import { api, type YtdlpInfo } from "../../api/client";
 import { errorMessage } from "../../i18n/errors";
 import { t, useT } from "../../i18n/i18n";
 import { UpdateBanner } from "../../components/UpdateBanner";
@@ -13,7 +13,7 @@ function timeout(ms: number): Promise<never> {
 
 export default function SystemPage() {
   const t = useT();
-  const [info, setInfo] = useState<{ version: string; path: string } | null>(null);
+  const [info, setInfo] = useState<YtdlpInfo | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [updateMsg, setUpdateMsg] = useState("");
@@ -68,6 +68,7 @@ export default function SystemPage() {
         <>
           <p>{t("admin.system.currentVersion", { version: info.version })}</p>
           <p className="muted small">{t("admin.system.path", { path: info.path })}</p>
+          <YtdlpAutoUpdate info={info} />
         </>
       )}
       <div className="actions">
@@ -79,6 +80,29 @@ export default function SystemPage() {
       {updateError && <p className="error">{updateError}</p>}
       <VideoSourcesCard />
       <UsagePing />
+    </>
+  );
+}
+
+// How yt-dlp keeps itself current and how the last update went: the admin can
+// tell a broken yt-dlp from a network problem without reading the logs.
+function YtdlpAutoUpdate({ info }: { info: YtdlpInfo }) {
+  const t = useT();
+  const every = info.auto_update_every_s ?? 0;
+  const when = (unix: number) => new Date(unix * 1000).toLocaleString();
+  return (
+    <>
+      <p className="muted small">
+        {every > 0 ? t("admin.system.autoOn", { hours: Math.round(every / 3600) }) : t("admin.system.autoOff")}
+      </p>
+      {info.last_success ? (
+        <p className="muted small">{t("admin.system.lastOk", { when: when(info.last_success) })}</p>
+      ) : null}
+      {info.last_attempt && info.last_error ? (
+        <p className="error small" role="alert">
+          {t("admin.system.lastFailed", { when: when(info.last_attempt), error: info.last_error })}
+        </p>
+      ) : null}
     </>
   );
 }

@@ -396,6 +396,39 @@ test("shows the current yt-dlp version and updates it", async () => {
   expect(screen.getByText("当前版本：2026.09.01")).toBeInTheDocument();
 });
 
+test("shows how yt-dlp updates itself and when the last update failed", async () => {
+  renderWithApp(<SystemPage />, {
+    role: "admin",
+    path: "/admin/system",
+    routes: {
+      "GET /api/v1/admin/ytdlp": () => ({
+        body: {
+          version: "2026.01.01",
+          path: "/data/yt-dlp",
+          auto_update_every_s: 86400,
+          last_attempt: 1_800_000_000,
+          last_success: 1_799_900_000,
+          last_source: "scheduled",
+          last_error: "Unable to download",
+        },
+      }),
+    },
+  });
+  expect(await screen.findByText("每 24 小时自动更新一次。")).toBeInTheDocument();
+  expect(screen.getByText(/上次更新成功：/)).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent(/上次更新失败（.*）：Unable to download/);
+});
+
+test("says so when automatic yt-dlp updates are off", async () => {
+  renderWithApp(<SystemPage />, {
+    role: "admin",
+    path: "/admin/system",
+    routes: { "GET /api/v1/admin/ytdlp": () => ({ body: { version: "2026.01.01", path: "/data/yt-dlp", auto_update_every_s: 0 } }) },
+  });
+  expect(await screen.findByText(/自动更新已关闭/)).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("the anonymous install count is on by default and the admin can turn it off", async () => {
   const put = vi.fn((init: RequestInit) => ({ status: 200, body: JSON.parse(init.body as string) }));
   renderWithApp(<SystemPage />, {

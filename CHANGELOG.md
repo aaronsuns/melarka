@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+### Added
+
+- **yt-dlp now updates itself every 24 hours, not only at start.** A server that is never restarted no longer
+  keeps a yt-dlp that YouTube has broken. Set `ytdlp_update_interval` in `config.yaml` (at least `1h`; `0s` keeps
+  the old behaviour: at start and by the button).
+- **Admin → System shows how the last yt-dlp update went**: whether updates are automatic, when the last one
+  succeeded, and when and why the last one failed, so a broken yt-dlp is told apart from a network problem
+  without reading the logs.
+
 ## [0.2.29] - 2026-11-30
 
 ### Added

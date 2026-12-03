@@ -24,6 +24,7 @@ libraries:
 ffmpeg_path: ffmpeg         # transcoder; looked up on PATH unless absolute
 ffprobe_path: ffprobe       # reads tags, durations and embedded lyrics
 ytdlp_path: yt-dlp          # YouTube search/download; an admin update in <data dir>/bin/yt-dlp takes precedence
+ytdlp_update_interval: 24h  # how often Melarka updates yt-dlp by itself (at least 1h; 0s = only at start and by the admin's button)
 
 transcode:
   cache_max_bytes: 21474836480  # 20 GiB cap on the disposable transcode cache

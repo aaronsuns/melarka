@@ -124,6 +124,19 @@ export interface LinkedAccount {
   current: boolean;
 }
 
+/** The running yt-dlp and the result of its last update (unix seconds; absent until one ran). */
+export interface YtdlpInfo {
+  version: string;
+  path: string;
+  /** Seconds between scheduled updates, 0 = off. */
+  auto_update_every_s?: number;
+  last_attempt?: number;
+  last_success?: number;
+  last_source?: "startup" | "scheduled" | "admin";
+  /** The last attempt's failure, "" if it worked. */
+  last_error?: string;
+}
+
 export const api = {
   // offline_cache false is the server's kill switch for the web offline cache;
   // channels false: Channels is switched off on the server.
@@ -280,8 +293,8 @@ export const api = {
 
   adminVideoSources: () => req<VideoSourcesSetting>("GET", "/admin/video-sources"),
   setAdminVideoSources: (sources: VideoSource[]) => req<VideoSourcesSetting>("PUT", "/admin/video-sources", { sources }),
-  ytdlpInfo: () => req<{ version: string; path: string }>("GET", "/admin/ytdlp"),
-  ytdlpUpdate: () => req<{ version: string; path: string }>("POST", "/admin/ytdlp/update"),
+  ytdlpInfo: () => req<YtdlpInfo>("GET", "/admin/ytdlp"),
+  ytdlpUpdate: () => req<YtdlpInfo>("POST", "/admin/ytdlp/update"),
   updateCheck: () =>
     req<{ enabled: boolean; current: string; latest: string; url: string; newer: boolean; checked_at: number }>("GET", "/admin/update-check"),
   usagePing: () => req<{ enabled: boolean; env_off?: boolean }>("GET", "/admin/usage-ping"),
