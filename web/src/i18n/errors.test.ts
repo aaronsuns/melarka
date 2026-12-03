@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import App from "../App";
 import { ApiError } from "../api/client";
 import { mockFetch } from "../test/setup";
-import { errorMessage, jobErrorShort, jobErrorText } from "./errors";
+import { errorMessage, jobErrorShort, jobErrorText, searchErrorText } from "./errors";
 import { has, setLocale, t } from "./i18n";
 
 test("known codes are translated, unknown ones show the server text", () => {
@@ -77,7 +77,23 @@ test.each([
   "channels_off", "not_a_channel_link", "channel_not_found", "follow_limit", "not_following", "bad_settings",
   "episode_not_ready", "episode_expired", "too_soon", "preview_limit", "preview_not_ready", "preview_failed",
   "preview_no_space", "preview_too_long", "preview_retry", "video_preview_unavailable", "bad_media", "bad_video_id",
-  "channel_unknown", "bad_query", "youtube_search_failed", "request_cancelled", "hd_unavailable",
+  "channel_unknown", "bad_query", "youtube_search_failed", "youtube_blocked", "youtube_outdated", "youtube_network", "youtube_video_unavailable", "request_cancelled", "hd_unavailable",
 ])("error.%s has a translation", (code) => {
   expect(has(`error.${code}`)).toBe(true);
+});
+
+test("a failed search says what kind of failure it was and what to do, in the member's language", () => {
+  setLocale("zh-Hans");
+  expect(searchErrorText(new ApiError(502, "yt-dlp is out of date; an admin should update it", "youtube_outdated"))).toBe(t("error.youtube_outdated"));
+  expect(searchErrorText(new ApiError(502, "x", "youtube_blocked"))).toBe(t("error.youtube_blocked"));
+  expect(searchErrorText(new ApiError(502, "x", "youtube_network"))).toBe(t("error.youtube_network"));
+  expect(searchErrorText(new ApiError(502, "x", "youtube_video_unavailable"))).toBe(t("error.youtube_video_unavailable"));
+  expect(t("error.youtube_outdated")).not.toMatch(/yt-dlp/);
+  // An unclassified failure still carries yt-dlp's own line.
+  expect(searchErrorText(new ApiError(502, "YouTube search failed: boom", "youtube_search_failed"))).toBe(t("yt.searchFailed", { reason: "boom" }));
+});
+
+test("a download that failed because yt-dlp is out of date says the downloader needs an update", () => {
+  setLocale("zh-Hans");
+  expect(jobErrorShort("[youtube] abc: Unable to extract initial player response; please report this issue")).toBe("下载失败（下载组件需要更新）");
 });

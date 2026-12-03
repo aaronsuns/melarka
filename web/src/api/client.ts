@@ -135,6 +135,8 @@ export interface YtdlpInfo {
   last_source?: "startup" | "scheduled" | "admin";
   /** The last attempt's failure, "" if it worked. */
   last_error?: string;
+  /** Present while YouTube lookups keep failing for a reason that is the server's or yt-dlp's. */
+  health?: { kind: "blocked" | "outdated" | "network"; streak: number; last: number };
 }
 
 export const api = {

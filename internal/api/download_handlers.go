@@ -281,7 +281,27 @@ func (s *Server) searchFail(w http.ResponseWriter, r *http.Request, label string
 		return
 	}
 	s.Log.Error("youtube search", "query", label, "err", err)
-	writeCoded(w, 502, "youtube_search_failed", "YouTube search failed: "+ytdlp.LastLine(err.Error()))
+	writeYouTubeFailure(w, err)
+}
+
+// writeYouTubeFailure answers a failed YouTube lookup with 502 and a code
+// that says what to do about it (ytdlp.Classify): YouTube refusing this
+// server, yt-dlp out of date, no route to YouTube, or one video that is
+// unavailable. Anything else keeps youtube_search_failed with yt-dlp's last
+// line. Each code has an error.<code> key in the web app.
+func writeYouTubeFailure(w http.ResponseWriter, err error) {
+	switch ytdlp.Classify(err.Error()) {
+	case ytdlp.KindBlocked:
+		writeCoded(w, 502, "youtube_blocked", "YouTube is refusing this server for now")
+	case ytdlp.KindOutdated:
+		writeCoded(w, 502, "youtube_outdated", "yt-dlp is out of date; an admin should update it")
+	case ytdlp.KindNetwork:
+		writeCoded(w, 502, "youtube_network", "this server cannot reach YouTube")
+	case ytdlp.KindUnavailable:
+		writeCoded(w, 502, "youtube_video_unavailable", "this video is unavailable")
+	default:
+		writeCoded(w, 502, "youtube_search_failed", "YouTube search failed: "+ytdlp.LastLine(err.Error()))
+	}
 }
 
 // videoInput mirrors a ytdlp.Video as posted back from a search result, so a

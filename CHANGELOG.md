@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ### Added
 
+- **YouTube failures are told apart, and each says what to do.** A failed search or link lookup now reads, in the
+  member's language: YouTube is refusing this server for now; the downloader needs an update; the server cannot
+  reach YouTube; or this video is private, removed or blocked in your region. Admin → System warns after three
+  YouTube failures in a row that point at the server (this yt-dlp looks out of date, YouTube is refusing it, or no
+  route to YouTube) with the fix: update yt-dlp, wait or try a proxy, check the connection. One unavailable video
+  never raises it, and a success clears it. A download that fails because yt-dlp is out of date says so on its row.
 - **yt-dlp now updates itself every 24 hours, not only at start.** A server that is never restarted no longer
   keeps a yt-dlp that YouTube has broken. Set `ytdlp_update_interval` in `config.yaml` (at least `1h`; `0s` keeps
   the old behaviour: at start and by the button).

@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/aaronsuns/lark-server/internal/ytdlp"
 )
 
 func TestNewerYtDlpVersion(t *testing.T) {
@@ -174,3 +176,30 @@ func TestYtDlpUpdateLoopOffRunsOnce(t *testing.T) {
 		t.Fatalf("last_source = %v", got)
 	}
 }
+
+// Admin → System learns that yt-dlp is failing (and why) from the health
+// record, and only while the failure run lasts.
+func TestYtdlpInfoReportsHealth(t *testing.T) {
+	s, _ := newTestServer(t)
+	s.YtHealth = &ytdlp.Health{}
+	if _, ok := s.ytdlpInfoBody("1", "/p")["health"]; ok {
+		t.Fatal("health reported with no failures")
+	}
+	bad := ytdlp.ObservedRunner{Runner: failingRunner{errors.New("ERROR: nsig extraction failed")}, Health: s.YtHealth}
+	for range 3 {
+		bad.Output(context.Background(), []string{"ytsearch5:x"})
+	}
+	h, ok := s.ytdlpInfoBody("1", "/p")["health"].(map[string]any)
+	if !ok || h["kind"] != "outdated" || h["streak"] != 3 || h["last"] == nil {
+		t.Fatalf("health = %v", s.ytdlpInfoBody("1", "/p")["health"])
+	}
+	ytdlp.ObservedRunner{Runner: failingRunner{}, Health: s.YtHealth}.Output(context.Background(), []string{"ytsearch5:x"})
+	if _, ok := s.ytdlpInfoBody("1", "/p")["health"]; ok {
+		t.Fatal("health still reported after a success")
+	}
+}
+
+type failingRunner struct{ err error }
+
+func (f failingRunner) Output(context.Context, []string) ([]byte, error)     { return nil, f.err }
+func (f failingRunner) Stream(context.Context, []string, func(string)) error { return f.err }

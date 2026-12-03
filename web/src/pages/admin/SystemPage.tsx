@@ -6,6 +6,8 @@ import { UpdateBanner } from "../../components/UpdateBanner";
 import { VideoSourcesCard } from "./VideoSourcesCard";
 
 const UPDATE_TIMEOUT_MS = 60_000;
+// Failures in a row before the page says YouTube is failing: one refused request is noise.
+const HEALTH_MIN_STREAK = 3;
 
 function timeout(ms: number): Promise<never> {
   return new Promise((_, reject) => setTimeout(() => reject(new Error(t("admin.system.updateTimeout"))), ms));
@@ -97,6 +99,11 @@ function YtdlpAutoUpdate({ info }: { info: YtdlpInfo }) {
       </p>
       {info.last_success ? (
         <p className="muted small">{t("admin.system.lastOk", { when: when(info.last_success) })}</p>
+      ) : null}
+      {info.health && info.health.streak >= HEALTH_MIN_STREAK ? (
+        <p className="error small" role="alert">
+          {t(`admin.system.health.${info.health.kind}`, { streak: info.health.streak, when: when(info.health.last) })}
+        </p>
       ) : null}
       {info.last_attempt && info.last_error ? (
         <p className="error small" role="alert">

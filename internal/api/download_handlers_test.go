@@ -647,3 +647,23 @@ func TestYouTubeInLibrary(t *testing.T) {
 		t.Fatalf("its own download counted: %s", body)
 	}
 }
+
+// A failed YouTube lookup says what kind of failure it was, so the web app
+// can tell the member what to do instead of showing yt-dlp's English line.
+func TestYouTubeSearchFailureIsClassified(t *testing.T) {
+	for _, c := range []struct{ stderr, code string }{
+		{"ERROR: [youtube] x: Sign in to confirm you’re not a bot", "youtube_blocked"},
+		{"ERROR: [youtube] x: Unable to extract initial player response; please report this issue", "youtube_outdated"},
+		{"ERROR: [youtube] Unable to download API page: Temporary failure in name resolution", "youtube_network"},
+		{"ERROR: [youtube] x: Video unavailable. This video is private", "youtube_video_unavailable"},
+		{"ERROR: something nobody has seen", "youtube_search_failed"},
+	} {
+		s, ts := newTestServer(t)
+		tok := loginAs(t, s, "alice", "member")
+		s.YT.Runner.(*fakeYTRunner).err = errors.New("yt-dlp: exit status 1: " + c.stderr)
+		r, b := do(t, ts, tok, "GET", "/api/v1/youtube/search?q=x", nil)
+		if r.StatusCode != 502 || code(b) != c.code {
+			t.Errorf("%q: got %d %s, want 502 %s", c.stderr, r.StatusCode, b, c.code)
+		}
+	}
+}

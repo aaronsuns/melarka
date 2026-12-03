@@ -135,7 +135,7 @@ func (s *Server) channelLookupFail(w http.ResponseWriter, r *http.Request, err e
 		writeCoded(w, 404, "channel_not_found", "no YouTube channel at that link")
 	default:
 		s.Log.Error("channel lookup", "err", err)
-		writeCoded(w, 502, "youtube_search_failed", "YouTube search failed: "+ytdlp.LastLine(err.Error()))
+		writeYouTubeFailure(w, err)
 	}
 }
 

@@ -142,7 +142,10 @@ func run(log *slog.Logger) error {
 		}
 		return cfg.YtDlpPath
 	}
-	ytClient := &ytdlp.Client{Runner: ytdlp.ExecRunner{Bin: ytBin}, CacheDir: filepath.Join(cfg.CacheDir(), "yt-dlp"), Bili: &ytdlp.BiliVisitor{}}
+	// Every yt-dlp call reports to ytHealth, which Admin → System reads.
+	ytHealth := &ytdlp.Health{}
+	observed := func(r ytdlp.ExecRunner) ytdlp.Runner { return ytdlp.ObservedRunner{Runner: r, Health: ytHealth} }
+	ytClient := &ytdlp.Client{Runner: observed(ytdlp.ExecRunner{Bin: ytBin}), CacheDir: filepath.Join(cfg.CacheDir(), "yt-dlp"), Bili: &ytdlp.BiliVisitor{}}
 	downloads := &download.Service{DB: d, YT: ytClient, Library: libStore, Scans: scans, Log: log, Workers: 2,
 		MinFree: int64(cfg.Downloads.MinFreeGB) << 30}
 	downloadsDone := make(chan struct{})
@@ -199,7 +202,7 @@ func run(log *slog.Logger) error {
 		Prefs: &prefs.Store{DB: d}, Language: cfg.Language, OfflineCacheOff: !cfg.OfflineCache,
 		Radio: &radio.Radio{DB: d},
 		Tags:  tagStore, Vocab: vocab, Lyrics: lyricsSvc, Artwork: artworkSvc, Trash: trashSvc, Scans: scans, MusicRoot: cfg.MusicRoot, Log: log,
-		Downloads: downloads, YT: ytClient, YtDlpBin: ytdlpBin, YtDlpPath: cfg.YtDlpPath,
+		Downloads: downloads, YT: ytClient, YtHealth: ytHealth, YtDlpBin: ytdlpBin, YtDlpPath: cfg.YtDlpPath,
 	}
 	// The opt-in anonymous install count (Admin → System); off unless an admin turned it on.
 	srv.UsagePing = &usageping.Service{DB: d, Version: buildinfo.Version, Log: log, Off: !cfg.UsagePing}
@@ -232,7 +235,7 @@ func run(log *slog.Logger) error {
 	if cfg.Recommendations.Enabled {
 		recs := &recommend.Service{DB: d, Library: libStore, Gate: srv.SearchGate(), Sources: srv.VideoSources, Log: log, RefreshAt: cfg.Recommendations.RefreshAt,
 			// Its own niced yt-dlp (same binary), so background work never competes with playback.
-			YT: &ytdlp.Client{Runner: ytdlp.ExecRunner{Bin: ytBin, Nice: true}, CacheDir: ytClient.CacheDir}}
+			YT: &ytdlp.Client{Runner: observed(ytdlp.ExecRunner{Bin: ytBin, Nice: true}), CacheDir: ytClient.CacheDir}}
 		if lastfmClient != nil {
 			recs.LastFM = lastfmClient
 		}
@@ -246,7 +249,7 @@ func run(log *slog.Logger) error {
 	if cfg.Channels.Enabled {
 		ch := &channels.Service{DB: d, Feeds: &channels.FeedClient{BaseURL: cfg.YouTubeFeedURL}, Gate: srv.SearchGate(), Sources: srv.VideoSources,
 			// Its own niced yt-dlp (same binary), like recommendations: episodes never compete with playback.
-			YT:   &ytdlp.Client{Runner: ytdlp.ExecRunner{Bin: ytBin, Nice: true}, CacheDir: ytClient.CacheDir},
+			YT:   &ytdlp.Client{Runner: observed(ytdlp.ExecRunner{Bin: ytBin, Nice: true}), CacheDir: ytClient.CacheDir},
 			Root: cfg.ChannelsRoot(), PollInterval: cfg.Channels.PollInterval, KeepDays: cfg.Channels.KeepDays,
 			InitialBackfill: cfg.Channels.InitialBackfill, MaxBytes: int64(cfg.Channels.MaxGB) << 30,
 			RefreshAt: cfg.Recommendations.RefreshAt, Log: log}

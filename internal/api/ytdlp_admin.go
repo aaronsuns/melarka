@@ -58,6 +58,11 @@ func (s *Server) ytdlpInfoBody(version, path string) map[string]any {
 	if st.Success != 0 {
 		out["last_success"] = st.Success
 	}
+	if s.YtHealth != nil {
+		if h := s.YtHealth.Snapshot(); h.Streak > 0 {
+			out["health"] = map[string]any{"kind": string(h.Kind), "streak": h.Streak, "last": h.Last.Unix()}
+		}
+	}
 	return out
 }
 

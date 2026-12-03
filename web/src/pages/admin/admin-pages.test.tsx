@@ -419,6 +419,29 @@ test("shows how yt-dlp updates itself and when the last update failed", async ()
   expect(screen.getByRole("alert")).toHaveTextContent(/上次更新失败（.*）：Unable to download/);
 });
 
+const ytHealth = (streak: number) => ({
+  body: { version: "2026.01.01", path: "/data/yt-dlp", health: { kind: "outdated", streak, last: 1_800_000_000 } },
+});
+
+test("tells the admin what to do when YouTube keeps failing", async () => {
+  renderWithApp(<SystemPage />, {
+    role: "admin",
+    path: "/admin/system",
+    routes: { "GET /api/v1/admin/ytdlp": () => ytHealth(4) },
+  });
+  expect(await screen.findByRole("alert")).toHaveTextContent(/连续失败 4 次.*更新 yt-dlp/);
+});
+
+test("one YouTube failure is not worth an admin warning", async () => {
+  renderWithApp(<SystemPage />, {
+    role: "admin",
+    path: "/admin/system",
+    routes: { "GET /api/v1/admin/ytdlp": () => ytHealth(1) },
+  });
+  expect(await screen.findByText(/当前版本/)).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 test("says so when automatic yt-dlp updates are off", async () => {
   renderWithApp(<SystemPage />, {
     role: "admin",

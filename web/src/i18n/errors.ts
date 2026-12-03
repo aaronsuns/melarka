@@ -28,6 +28,7 @@ export function jobErrorText(error: string): string {
 export function jobErrorShort(error: string): string {
   if (error.startsWith("lark:")) return jobErrorText(error);
   if (/HTTP Error (403|429)|Forbidden|Too Many Requests|Sign in to confirm/i.test(error)) return t("job.short.refused");
+  if (/Unable to extract|extraction failed|nsig|please report this issue/i.test(error)) return t("job.short.outdated");
   if (/unavailable|Private video|has been removed|not available|members-only|copyright/i.test(error)) return t("job.short.unavailable");
   if (/timed? ?out|Connection|Network|Errno|Temporary failure|Name or service/i.test(error)) return t("job.short.network");
   return t("job.short.failed");
