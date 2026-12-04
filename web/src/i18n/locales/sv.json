@@ -71,6 +71,7 @@
 
   "artist.notFound": "Artisten hittades inte", "artist.playAll": "Spela alla",
   "artist.noPlayable": "Inga spelbara låtar", "artist.playFailed": "Uppspelningen misslyckades",
+  "artist.favoriteAll": "Lägg till alla i favoriter", "artist.unfavoriteAll": "Ta bort alla från favoriter",
   "artist.albumsHeading": "Album", "artist.noAlbums": "Inga album",
 
   "playlists.title": "Spellistor", "playlists.newPlaceholder": "Nytt spellistenamn",

@@ -1,12 +1,28 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { api, ApiError } from "../api/client";
-import type { Album, Artist } from "../api/types";
+import type { Album, Artist, Track } from "../api/types";
 import { AlbumCards } from "../components/Cards";
 import { Cover } from "../components/Cover";
 import { errorMessage } from "../i18n/errors";
 import { useT } from "../i18n/i18n";
 import { usePlayer } from "../player/PlayerProvider";
+
+// An artist's songs are read page by page, at most this many (the artist's
+// page shows no list, so a huge catalog must not mean an endless loop).
+const MAX_ARTIST_TRACKS = 2000;
+const FAVORITE_PARALLEL = 4;
+
+async function allArtistTracks(artistId: number): Promise<Track[]> {
+  const out: Track[] = [];
+  let cursor: string | undefined;
+  do {
+    const p = await api.tracks({ artist: artistId, sort: "album", limit: 500, cursor });
+    out.push(...p.items);
+    cursor = p.next_cursor || undefined;
+  } while (cursor && out.length < MAX_ARTIST_TRACKS);
+  return out;
+}
 
 export default function ArtistPage() {
   const t = useT();
@@ -16,6 +32,10 @@ export default function ArtistPage() {
   const [albums, setAlbums] = useState<Album[]>([]);
   const [error, setError] = useState("");
   const [playError, setPlayError] = useState("");
+  const [favBusy, setFavBusy] = useState(false);
+  const [favError, setFavError] = useState("");
+  // Whether the last look at the artist's songs found them all favorites.
+  const [allFavorite, setAllFavorite] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +72,44 @@ export default function ArtistPage() {
     }
   }
 
+  // The songs are read when the button is tapped, not with the page. Songs that
+  // are not favorites yet are added; if there are none, the button turns into
+  // "remove all" instead of removing anything on that tap, and the next tap does.
+  async function favoriteAll() {
+    if (favBusy) return;
+    setFavBusy(true);
+    setFavError("");
+    try {
+      const songs = (await allArtistTracks(Number(id))).filter((x) => !x.broken);
+      const missing = songs.filter((x) => !x.favorite);
+      const on = missing.length > 0;
+      if (!on && !allFavorite) {
+        setAllFavorite(true);
+        return;
+      }
+      const todo = on ? missing : songs;
+      let failed = false;
+      let next = 0;
+      const worker = async () => {
+        while (!failed && next < todo.length) {
+          const track = todo[next++];
+          try {
+            await api.setFavorite(track.id, on);
+          } catch (e) {
+            if (!failed) setFavError(errorMessage(e, "common.actionFailed"));
+            failed = true;
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(FAVORITE_PARALLEL, todo.length) }, worker));
+      setAllFavorite(on && !failed);
+    } catch (e) {
+      setFavError(errorMessage(e, "common.actionFailed"));
+    } finally {
+      setFavBusy(false);
+    }
+  }
+
   if (error) return <p className="muted">{error}</p>;
   if (!artist) return <p className="muted">{t("common.loading")}</p>;
   return (
@@ -63,8 +121,14 @@ export default function ArtistPage() {
           <span className="muted small">{t("common.songCount", { count: artist.track_count })}</span>
         </div>
       </header>
-      <div className="actions"><button className="primary" disabled={artist.track_count === 0} onClick={() => void playAll()}>{t("artist.playAll")}</button></div>
+      <div className="actions">
+        <button className="primary" disabled={artist.track_count === 0} onClick={() => void playAll()}>{t("artist.playAll")}</button>
+        <button className="secondary" disabled={artist.track_count === 0 || favBusy} onClick={() => void favoriteAll()}>
+          {allFavorite ? t("artist.unfavoriteAll") : t("artist.favoriteAll")}
+        </button>
+      </div>
       {playError && <p className="error">{playError}</p>}
+      {favError && <p className="error small">{favError}</p>}
       <h2 className="section-title">{t("artist.albumsHeading")}</h2>
       {albums.length === 0 ? <p className="muted">{t("artist.noAlbums")}</p> : <AlbumCards albums={albums} grid />}
     </>

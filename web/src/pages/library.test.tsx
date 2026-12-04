@@ -122,6 +122,64 @@ test("artist page play-all loads that artist's tracks", async () => {
   await vi.waitFor(() => expect(audio.src).toContain("/tracks/5/stream"));
 });
 
+const artistRoutes = (tracks: () => unknown) => ({
+  "GET /api/v1/artists/4": () => ({ body: { artist: { id: 4, name: "邓丽君", track_count: 3 }, albums: [album] } }),
+  "GET /api/v1/tracks": tracks as () => { body: unknown },
+});
+
+// The artist's songs are read when the button is tapped (all pages); the ones that are
+// not favorites yet are favorited, skipping broken files.
+test("artist page favorites all the songs on every page", async () => {
+  const put = vi.fn(() => ({ status: 204, body: undefined }));
+  renderWithApp(<Routes><Route path="/artists/:id" element={<ArtistPage />} /></Routes>, {
+    path: "/artists/4",
+    routes: {
+      ...artistRoutes(() => ({ body: { items: [] } })),
+      "GET /api/v1/tracks": (_i: RequestInit, url: string) =>
+        url.includes("cursor=c2")
+          ? { body: { items: [tr(3), tr(9, { broken: true })], next_cursor: "" } }
+          : { body: { items: [tr(1, { favorite: true }), tr(2)], next_cursor: "c2" } },
+      "PUT /api/v1/favorites/2": put,
+      "PUT /api/v1/favorites/3": put,
+    },
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "全部加入收藏" }));
+  expect(await screen.findByRole("button", { name: "全部取消收藏" })).toBeInTheDocument();
+  expect(put).toHaveBeenCalledTimes(2); // 1 already was one, 9 is broken
+});
+
+// Everything is already a favorite: the first tap only says so; it must not take them out.
+test("artist page does not remove favorites on the tap that finds them all favorited", async () => {
+  const del = vi.fn(() => ({ status: 204, body: undefined }));
+  renderWithApp(<Routes><Route path="/artists/:id" element={<ArtistPage />} /></Routes>, {
+    path: "/artists/4",
+    routes: {
+      ...artistRoutes(() => ({ body: { items: [tr(1, { favorite: true }), tr(2, { favorite: true })], next_cursor: "" } })),
+      "DELETE /api/v1/favorites/1": del,
+      "DELETE /api/v1/favorites/2": del,
+    },
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "全部加入收藏" }));
+  const remove = await screen.findByRole("button", { name: "全部取消收藏" });
+  expect(del).not.toHaveBeenCalled();
+  await userEvent.click(remove);
+  expect(await screen.findByRole("button", { name: "全部加入收藏" })).toBeInTheDocument();
+  expect(del).toHaveBeenCalledTimes(2);
+});
+
+test("artist page says so when favoriting fails", async () => {
+  renderWithApp(<Routes><Route path="/artists/:id" element={<ArtistPage />} /></Routes>, {
+    path: "/artists/4",
+    routes: {
+      ...artistRoutes(() => ({ body: { items: [tr(1)], next_cursor: "" } })),
+      "PUT /api/v1/favorites/1": () => ({ status: 500, body: { error: "boom" } }),
+    },
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "全部加入收藏" }));
+  expect(await screen.findByText("boom")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "全部加入收藏" })).toBeEnabled();
+});
+
 // A failed play-all fetch is shown, not swallowed.
 test("artist page play-all shows an error when the tracks fail to load", async () => {
   renderWithApp(<Routes><Route path="/artists/:id" element={<ArtistPage />} /></Routes>, {

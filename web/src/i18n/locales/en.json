@@ -71,6 +71,7 @@
 
   "artist.notFound": "Artist not found", "artist.playAll": "Play all",
   "artist.noPlayable": "No playable songs", "artist.playFailed": "Playback failed",
+  "artist.favoriteAll": "Add all to favorites", "artist.unfavoriteAll": "Remove all from favorites",
   "artist.albumsHeading": "Albums", "artist.noAlbums": "No albums",
 
   "playlists.title": "Playlists", "playlists.newPlaceholder": "New playlist name",

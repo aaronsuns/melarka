@@ -71,6 +71,7 @@
 
   "artist.notFound": "歌手不存在", "artist.playAll": "播放全部",
   "artist.noPlayable": "没有可播放的歌曲", "artist.playFailed": "播放失败",
+  "artist.favoriteAll": "全部加入收藏", "artist.unfavoriteAll": "全部取消收藏",
   "artist.albumsHeading": "专辑", "artist.noAlbums": "没有专辑",
 
   "playlists.title": "歌单", "playlists.newPlaceholder": "新歌单名称",

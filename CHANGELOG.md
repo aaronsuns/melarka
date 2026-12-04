@@ -9,8 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ### Added
 
-- **Add a whole album to your favorites in one tap.** The album page has a new button: it favorites every song
-  of the album that is not a favorite yet, and once all are, takes them all out again. It is the same as tapping
+- **Add a whole album or artist to your favorites in one tap.** The album page and the artist page have a new
+  button: it favorites every song that is not a favorite yet, and once all are, takes them all out again (on the
+  artist page the first tap that finds them all favorited only says so). It is the same as tapping
   each heart, so "Shuffle favorites" and the offline cache follow. (For the request to keep your own library
   apart from the shared one: favorites are that personal library, and "Shuffle favorites" plays only them.)
 - **A guide for installing on a NAS** ([docs/nas.md](docs/nas.md)): Synology, QNAP and Unraid, using the
