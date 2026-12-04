@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
@@ -17,6 +18,7 @@ func (s *Server) recommendRoutes(a chi.Router) {
 	a.Get("/me/recommendations", s.getRecommendations)
 	a.Post("/me/recommendations/refresh", s.refreshRecommendations)
 	a.Put("/me/recommendations/{video}/dismiss", s.dismissRecommendation)
+	a.Put("/me/recommendations/seeds/{track}/mute", s.muteRecommendationSeed)
 }
 
 // searchGate runs recommendation yt-dlp work through the search limiter at
@@ -75,6 +77,28 @@ func (s *Server) dismissRecommendation(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		s.Log.Error("recommendations dismiss", "err", err)
 		writeError(w, 500, "could not dismiss")
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+// muteRecommendationSeed: "别再根据这首歌推荐" on a recommendation row (the row's reason track).
+func (s *Server) muteRecommendationSeed(w http.ResponseWriter, r *http.Request) {
+	if s.Recs == nil {
+		writeCoded(w, 409, "recommendations_off", "recommendations are switched off on this server")
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "track"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, 400, "bad track id")
+		return
+	}
+	switch err := s.Recs.MuteSeed(r.Context(), auth.UserFrom(r.Context()).ID, id); {
+	case errors.Is(err, recommend.ErrNoTrack):
+		writeError(w, 404, "no such track")
+	case err != nil:
+		s.Log.Error("recommendations mute seed", "err", err)
+		writeError(w, 500, "could not stop recommending from this song")
 	default:
 		w.WriteHeader(http.StatusNoContent)
 	}

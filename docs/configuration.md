@@ -130,6 +130,9 @@ more seeds, and by better-liked ones, ranks higher.
 
 - Never suggested: songs already downloaded or in the library, songs you marked **Not
   interested**, anything under 1 or over 10 minutes, live streams, and compilations.
+- **别再根据这首歌推荐** (under a pick's reason) stops that song from seeding your recommendations for
+  good, even after it leaves your favorites, and removes the picks it caused. The song stays in your
+  library and shuffle, unlike 不喜欢. There is no list of muted songs to undo it yet.
 - The list refreshes nightly at `recommendations.refresh_at`, one user at a time, and on demand
   with **Refresh**. A list older than 12 hours is also rebuilt in the background when its owner opens
   Melarka (once per page load); the old list stays on screen meanwhile, and a running refresh swaps in

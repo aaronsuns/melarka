@@ -33,7 +33,7 @@ const usableTrack = `t.status!='trashed' AND t.missing_since IS NULL AND t.broke
 // the end again and again ranks high, favorite or not. The 5 best are always
 // seeds; the rest are drawn by affinity, a new draw each day, so the whole
 // collection takes its turn. At most 2 seeds share an artist. Disliked and
-// unusable tracks never seed; a track the user doesn't like (affinity ≤ 0)
+// unusable tracks never seed, nor does a track the user muted as a seed ("别再根据这首歌推荐"); a track the user doesn't like (affinity ≤ 0)
 // neither.
 func (s *Service) Seeds(ctx context.Context, userID int64) ([]Seed, error) {
 	now := s.now()
@@ -48,7 +48,8 @@ func (s *Service) Seeds(ctx context.Context, userID int64) ([]Seed, error) {
 	}
 	favs, err := s.DB.QueryContext(ctx, `SELECT f.track_id FROM favorites f JOIN tracks t ON t.id=f.track_id
 		WHERE f.user_id=? AND `+usableTrack+`
-		  AND NOT EXISTS (SELECT 1 FROM dislikes d WHERE d.user_id=f.user_id AND d.track_id=f.track_id)`, userID)
+		  AND NOT EXISTS (SELECT 1 FROM dislikes d WHERE d.user_id=f.user_id AND d.track_id=f.track_id)
+		  AND NOT EXISTS (SELECT 1 FROM recommendation_muted_seeds m WHERE m.user_id=f.user_id AND m.track_id=f.track_id)`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +67,8 @@ func (s *Service) Seeds(ctx context.Context, userID int64) ([]Seed, error) {
 	plays, err := s.DB.QueryContext(ctx, `SELECT e.track_id, e.started_at, e.played_seconds, e.skipped, t.duration_ms
 		FROM play_events e JOIN tracks t ON t.id=e.track_id
 		WHERE e.user_id=? AND e.started_at>=? AND `+usableTrack+`
-		  AND NOT EXISTS (SELECT 1 FROM dislikes d WHERE d.user_id=e.user_id AND d.track_id=e.track_id)`,
+		  AND NOT EXISTS (SELECT 1 FROM dislikes d WHERE d.user_id=e.user_id AND d.track_id=e.track_id)
+		  AND NOT EXISTS (SELECT 1 FROM recommendation_muted_seeds m WHERE m.user_id=e.user_id AND m.track_id=e.track_id)`,
 		userID, now.Add(-playWindow).Unix())
 	if err != nil {
 		return nil, err

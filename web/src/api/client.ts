@@ -252,6 +252,8 @@ export const api = {
   recommendations: () => req<Recommendations>("GET", "/me/recommendations"),
   refreshRecommendations: () => req<void>("POST", "/me/recommendations/refresh"),
   dismissRecommendation: (videoId: string) => req<void>("PUT", `/me/recommendations/${encodeURIComponent(videoId)}/dismiss`),
+  /** "别再根据这首歌推荐": the song never seeds this account's picks again; the picks it caused go at once. */
+  muteRecommendationSeed: (trackId: number) => req<void>("PUT", `/me/recommendations/seeds/${trackId}/mute`),
 
   // 视频 (video). record: a submitted search (not typing) seeds 为你推荐.
   videoSearch: (q: string, record: boolean) => req<{ videos: YTVideo[] }>("GET", `/videos/search${qs({ q, record: record ? "1" : undefined })}`),

@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/aaronsuns/lark-server/internal/recommend"
@@ -159,5 +160,40 @@ func TestRecommendationsAPIDisabled(t *testing.T) {
 	json.Unmarshal(body, &e)
 	if r.StatusCode != 409 || e.Code != "recommendations_off" {
 		t.Fatalf("%d %s", r.StatusCode, body)
+	}
+}
+
+// "别再根据这首歌推荐" through the API: 204, only the caller's picks from that song go, bad ids are refused.
+func TestMuteRecommendationSeedAPI(t *testing.T) {
+	s, ts := newTestServer(t)
+	withRecs(t, s)
+	a, b := loginAs(t, s, "anna", "member"), loginAs(t, s, "bert", "member")
+	aid, bid := userID(t, s, "anna"), userID(t, s, "bert")
+	seed := seedTrack(t, s, "x/Heroes.mp3", "Heroes Are Calling", "Kid Band", "精选")
+	addRec(t, s, aid, "annavideo01", 2, seed)
+	addRec(t, s, aid, "annavideo02", 1, 0)
+	addRec(t, s, bid, "bertvideo01", 1, seed)
+
+	path := fmt.Sprintf("/api/v1/me/recommendations/seeds/%d/mute", seed)
+	if r, body := do(t, ts, a, "PUT", path, nil); r.StatusCode != 204 {
+		t.Fatalf("%d %s", r.StatusCode, body)
+	}
+	_, body := do(t, ts, a, "GET", "/api/v1/me/recommendations", nil)
+	var got recsBody
+	json.Unmarshal(body, &got)
+	if len(got.Items) != 1 || got.Items[0].ID != "annavideo02" {
+		t.Fatalf("anna: %s", body)
+	}
+	_, body = do(t, ts, b, "GET", "/api/v1/me/recommendations", nil)
+	got = recsBody{}
+	json.Unmarshal(body, &got)
+	if len(got.Items) != 1 || got.Items[0].ID != "bertvideo01" {
+		t.Fatalf("bert must be unaffected: %s", body)
+	}
+	if r, _ := do(t, ts, a, "PUT", "/api/v1/me/recommendations/seeds/999999/mute", nil); r.StatusCode != 404 {
+		t.Fatalf("unknown track: %d", r.StatusCode)
+	}
+	if r, _ := do(t, ts, a, "PUT", "/api/v1/me/recommendations/seeds/abc/mute", nil); r.StatusCode != 400 {
+		t.Fatalf("bad id: %d", r.StatusCode)
 	}
 }

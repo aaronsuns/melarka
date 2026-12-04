@@ -446,3 +446,61 @@ func ids2(items []Item) []string {
 	}
 	return out
 }
+
+// "别再根据这首歌推荐": the picks that came from that song go at once, the song never seeds again (even
+// after it leaves the favorites), another user is unaffected, and the song is not disliked.
+func TestMuteSeedStopsRecommendingFromASong(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	u, v := e.user("u"), e.user("v")
+	loud := e.track("Heroes Are Calling", "Kid Band", 200)
+	mine := e.track("My Song", "Me", 200)
+	for _, usr := range []int64{u, v} {
+		e.play(usr, loud, 9, t0, 200)
+		e.fav(usr, loud, t0)
+	}
+	e.play(u, mine, 3, t0, 200)
+	e.download(u, "loudvideo01", "done", loud)
+	e.download(u, "minevideo01", "done", mine)
+	e.yt.mix["loudvideo01"] = []ytdlp.Video{vid("fromloud001", "Loud pick", "c", 200)}
+	e.yt.mix["minevideo01"] = []ytdlp.Video{vid("frommine001", "Mine pick", "c", 200)}
+	for _, usr := range []int64{u, v} {
+		if err := e.svc.Refresh(ctx, usr); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := e.svc.MuteSeed(ctx, u, 999999); !errors.Is(err, ErrNoTrack) {
+		t.Fatalf("unknown track: %v", err)
+	}
+	if err := e.svc.MuteSeed(ctx, u, loud); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svc.MuteSeed(ctx, u, loud); err != nil { // twice is fine
+		t.Fatal(err)
+	}
+	if res, _ := e.svc.List(ctx, u); ids(res.Items) != "frommine001" {
+		t.Fatalf("u right after muting: %s", ids(res.Items))
+	}
+	if res, _ := e.svc.List(ctx, v); ids(res.Items) != "fromloud001" {
+		t.Fatalf("v affected: %s", ids(res.Items))
+	}
+	e.exec(`DELETE FROM favorites WHERE user_id=? AND track_id=?`, u, loud) // it leaves the favorites: still muted
+	e.clock.Add(time.Hour)
+	if err := e.svc.Refresh(ctx, u); err != nil {
+		t.Fatal(err)
+	}
+	if res, _ := e.svc.List(ctx, u); ids(res.Items) != "frommine001" {
+		t.Fatalf("u after a refresh: %s", ids(res.Items))
+	}
+	seeds, _ := e.svc.Seeds(ctx, u)
+	for _, sd := range seeds {
+		if sd.TrackID == loud {
+			t.Fatal("a muted song seeded again")
+		}
+	}
+	var disliked int
+	e.db.QueryRow(`SELECT COUNT(*) FROM dislikes WHERE user_id=? AND track_id=?`, u, loud).Scan(&disliked)
+	if disliked != 0 {
+		t.Fatal("muting must not dislike the song")
+	}
+}

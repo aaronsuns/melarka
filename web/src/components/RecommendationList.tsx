@@ -38,6 +38,23 @@ export function RecommendationList({ items, onChange }: { items: Recommendation[
     });
   }
 
+  // Every pick that came from this song goes at once (the server does the same); a refusal puts them back.
+  function muteSeed(trackId: number) {
+    setErr("");
+    let before: Recommendation[] = [];
+    onChange((cur) => {
+      before = cur;
+      return cur.filter((x) => x.reason?.track_id !== trackId);
+    });
+    api.muteRecommendationSeed(trackId).catch((e) => {
+      setErr(errorMessage(e, "recs.muteFailed"));
+      onChange((cur) => {
+        const have = new Set(cur.map((x) => x.video_id));
+        return [...cur, ...before.filter((x) => !have.has(x.video_id))];
+      });
+    });
+  }
+
   return (
     <>
       {err && <p className="error small">{err}</p>}
@@ -52,8 +69,10 @@ export function RecommendationList({ items, onChange }: { items: Recommendation[
                 <RowErrorLine error={rowErr[r.video_id]} />
               ) : (
                 r.reason && (
-                  <span className="ellipsis muted small">
-                    {t(r.reason.kind === "favorite" ? "recs.becauseFavorited" : "recs.becausePlayed", { title: r.reason.title })}
+                  <span className="recs-reason muted small">
+                    <span className="ellipsis">{t(r.reason.kind === "favorite" ? "recs.becauseFavorited" : "recs.becausePlayed", { title: r.reason.title })}</span>
+                    {/* In the row itself: the song may have left the favorites, and finding it to dislike it is not wanted. */}
+                    <button type="button" className="recs-mute" onClick={() => muteSeed(r.reason!.track_id)}>{t("recs.muteSeed")}</button>
                   </span>
                 )
               )}

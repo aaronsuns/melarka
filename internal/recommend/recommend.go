@@ -78,6 +78,7 @@ const (
 
 var (
 	ErrBadVideo = errors.New("recommend: bad video id")
+	ErrNoTrack  = errors.New("recommend: no such track")
 )
 
 type Service struct {

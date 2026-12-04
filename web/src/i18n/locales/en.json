@@ -595,5 +595,7 @@
   "nav.meUpdate": "A new version is available", "settings.adminUpdate": "New version",
   "recs.refreshingHint": "Picking new songs for you. This can take a few minutes: the list below stays usable and new picks appear by themselves.",
   "recs.refreshingProgress": "{done} of {total} of your songs read.",
-  "recs.refreshingQueued": "Waiting for its turn."
+  "recs.refreshingQueued": "Waiting for its turn.",
+  "recs.muteSeed": "Stop recommending from this song",
+  "recs.muteFailed": "Couldn't change that"
 }

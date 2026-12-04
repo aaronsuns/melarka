@@ -587,5 +587,7 @@
   "nav.meUpdate": "有新版本可升级", "settings.adminUpdate": "有新版",
   "recs.refreshingHint": "正在为你挑选新歌，可能要几分钟。下面的列表可以照常使用，新歌会自动出现。",
   "recs.refreshingProgress": "已读完你的 {done}/{total} 首歌。",
-  "recs.refreshingQueued": "正在排队，马上开始。"
+  "recs.refreshingQueued": "正在排队，马上开始。",
+  "recs.muteSeed": "别再根据这首歌推荐",
+  "recs.muteFailed": "操作失败"
 }

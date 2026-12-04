@@ -154,3 +154,29 @@ func (s *Service) Dismiss(ctx context.Context, userID int64, videoID string) err
 	}
 	return tx.Commit()
 }
+
+// MuteSeed stops building userID's recommendations from trackID ("别再根据这首歌推荐"): the song is never
+// a seed again, even after it leaves the favorites, and the picks already shown because of it go at once.
+// The song itself stays in the library, in shuffle and in radio: this is not a dislike.
+func (s *Service) MuteSeed(ctx context.Context, userID, trackID int64) error {
+	var one int
+	if err := s.DB.QueryRowContext(ctx, `SELECT 1 FROM tracks WHERE id=?`, trackID).Scan(&one); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNoTrack
+		}
+		return err
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO recommendation_muted_seeds(user_id,track_id,created_at) VALUES (?,?,?)`,
+		userID, trackID, s.now().Unix()); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM recommendations WHERE user_id=? AND reason_track_id=?`, userID, trackID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}

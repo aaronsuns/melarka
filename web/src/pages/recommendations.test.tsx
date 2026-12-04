@@ -256,3 +256,36 @@ test("a refresh still waiting in the queue says so", async () => {
   expect(await screen.findByText("推荐歌曲1")).toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("正在排队");
 });
+
+test("别再根据这首歌推荐 removes every pick from that song at once and tells the server", async () => {
+  const put = vi.fn(() => ({ status: 204 }));
+  const from2 = { track_id: 2, title: "Heroes Are Calling", artist: "x", kind: "played" as const };
+  renderWithApp(<RecommendationsPage />, {
+    routes: {
+      "GET /api/v1/me/recommendations": () => recs([rec(1), rec(2, { reason: from2 }), rec(3, { reason: from2 })]),
+      "PUT /api/v1/me/recommendations/seeds/2/mute": put,
+      "GET /api/v1/downloads": () => ({ body: [] }),
+    },
+  });
+  expect(await screen.findByText("推荐歌曲2")).toBeInTheDocument();
+  await userEvent.click(screen.getAllByRole("button", { name: "别再根据这首歌推荐" })[1]);
+  expect(screen.queryByText("推荐歌曲2")).toBeNull();
+  expect(screen.queryByText("推荐歌曲3")).toBeNull();
+  expect(screen.getByText("推荐歌曲1")).toBeInTheDocument();
+  await vi.waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+});
+
+test("a refused 别再根据这首歌推荐 puts the picks back and says so", async () => {
+  const from2 = { track_id: 2, title: "Heroes Are Calling", artist: "x", kind: "played" as const };
+  renderWithApp(<RecommendationsPage />, {
+    routes: {
+      "GET /api/v1/me/recommendations": () => recs([rec(1), rec(2, { reason: from2 }), rec(3, { reason: from2 })]), // rec(1) keeps the list mounted, with its error line
+      "PUT /api/v1/me/recommendations/seeds/2/mute": () => ({ status: 500, body: { error: "boom", code: "server_error" } }),
+      "GET /api/v1/downloads": () => ({ body: [] }),
+    },
+  });
+  await userEvent.click((await screen.findAllByRole("button", { name: "别再根据这首歌推荐" }))[1]);
+  expect(await screen.findByText("服务器出错了")).toBeInTheDocument(); // the refusal arrives after the optimistic removal
+  expect(await screen.findByText("推荐歌曲3")).toBeInTheDocument();
+  expect(screen.getByText("推荐歌曲2")).toBeInTheDocument();
+});

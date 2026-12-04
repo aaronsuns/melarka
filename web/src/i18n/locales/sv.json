@@ -595,5 +595,7 @@
   "nav.meUpdate": "En ny version finns", "settings.adminUpdate": "Ny version",
   "recs.refreshingHint": "Väljer nya låtar åt dig. Det kan ta några minuter: listan nedan fungerar som vanligt och nya förslag dyker upp av sig själva.",
   "recs.refreshingProgress": "{done} av {total} av dina låtar lästa.",
-  "recs.refreshingQueued": "Väntar på sin tur."
+  "recs.refreshingQueued": "Väntar på sin tur.",
+  "recs.muteSeed": "Sluta rekommendera utifrån den här låten",
+  "recs.muteFailed": "Kunde inte ändra det"
 }

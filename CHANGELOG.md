@@ -22,6 +22,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ### Added
 
+- **"别再根据这首歌推荐" on every For you row.** A song that a child (or a habit) plays over and over can
+  take over your picks. The new link next to "因为你常听 …" stops recommendations from being built from that
+  song, removes the picks it already caused, and stays after the song leaves your favorites. The song itself
+  is not hidden (that is what 不喜欢 does). It is per account.
 - **Admins see "a new version is out" from any page.** When the daily check finds a newer release, the 我的 tab
   gets a dot and 管理 in Settings a "new version" pill, until you dismiss the banner for that version. Before, the
   notice was only on Home and Admin → System.
