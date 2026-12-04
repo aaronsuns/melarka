@@ -7,7 +7,8 @@ use an AI coding agent, [AGENTS.md](../AGENTS.md) has the same steps with a chec
 
 ## What you need
 
-- A Linux host (amd64 or arm64) with Docker and Docker Compose v2. A small home server or a
+- A Linux host (amd64 or arm64) with Docker and Docker Compose v2. On a NAS (Synology, QNAP,
+  Unraid), see [Installing Melarka on a NAS](nas.md). A small home server or a
   Raspberry Pi-class machine is enough for a household; transcoding uses ffmpeg, niced.
 - A directory of music files (any format ffmpeg reads: FLAC, MP3, AAC/M4A, Ogg, Opus, WAV and
   so on).

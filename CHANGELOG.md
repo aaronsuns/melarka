@@ -9,6 +9,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ### Added
 
+- **Add a whole album to your favorites in one tap.** The album page has a new button: it favorites every song
+  of the album that is not a favorite yet, and once all are, takes them all out again. It is the same as tapping
+  each heart, so "Shuffle favorites" and the offline cache follow. (For the request to keep your own library
+  apart from the shared one: favorites are that personal library, and "Shuffle favorites" plays only them.)
+- **A guide for installing on a NAS** ([docs/nas.md](docs/nas.md)): Synology, QNAP and Unraid, using the
+  one-command installer over SSH, with the traps of a NAS: put the install folder on the data volume, the
+  container's user id 1000 must own the writable folders, and `MELARKA_BIND=0.0.0.0` to reach it from the network.
 - **YouTube failures are told apart, and each says what to do.** A failed search or link lookup now reads, in the
   member's language: YouTube is refusing this server for now; the downloader needs an update; the server cannot
   reach YouTube; or this video is private, removed or blocked in your region. Admin → System warns after three

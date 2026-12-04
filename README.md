@@ -46,6 +46,7 @@ them from YouTube in the app (those go to `~/melarka/youtube`). Then:
 Run the same command again whenever you want to upgrade; your settings and data are kept. Run it
 with a path to switch to another music folder.
 Want to see each step instead? Read the [step-by-step quick start](#quick-start-step-by-step) below.
+On a Synology, QNAP or Unraid NAS? See [Installing Melarka on a NAS](docs/nas.md).
 Installing with an AI coding agent? Point it at [AGENTS.md](AGENTS.md): the same steps, each
 followed by a command that checks it worked.
 
@@ -370,6 +371,7 @@ Melarka is a tool for listening to your own music collection at home.
 ## More documentation
 
 - [docs/install.md](docs/install.md): installing, building from source, file ownership, using it in mainland China.
+- [docs/nas.md](docs/nas.md): installing on a Synology, QNAP or Unraid NAS.
 - [docs/configuration.md](docs/configuration.md): every environment variable and `config.yaml` key, and how each feature uses them.
 - [docs/iphone.md](docs/iphone.md): the iPhone app.
 - [docs/android.md](docs/android.md): the Android app.
