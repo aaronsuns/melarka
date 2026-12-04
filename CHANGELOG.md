@@ -7,13 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+## [0.2.30] - 2026-12-04
+
 ### Added
 
 - **Add a whole album or artist to your favorites in one tap.** The album page and the artist page have a new
   button: it favorites every song that is not a favorite yet, and once all are, takes them all out again (on the
   artist page the first tap that finds them all favorited only says so). It is the same as tapping
-  each heart, so "Shuffle favorites" and the offline cache follow. (For the request to keep your own library
-  apart from the shared one: favorites are that personal library, and "Shuffle favorites" plays only them.)
+  each heart, so "Shuffle favorites" and the offline cache follow.
 - **A guide for installing on a NAS** ([docs/nas.md](docs/nas.md)): Synology, QNAP and Unraid, using the
   one-command installer over SSH, with the traps of a NAS: put the install folder on the data volume, the
   container's user id 1000 must own the writable folders, and `MELARKA_BIND=0.0.0.0` to reach it from the network.
@@ -551,7 +552,8 @@ The first public release.
 - **Admin console** for users, pending songs, downloads, trash, libraries and yt-dlp updates.
 - **Version reporting** in `lark --version`, `GET /api/v1/info` and the settings pages.
 
-[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.29...HEAD
+[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.30...HEAD
+[0.2.30]: https://github.com/aaronsuns/melarka/compare/v0.2.29...v0.2.30
 [0.2.29]: https://github.com/aaronsuns/melarka/compare/v0.2.28...v0.2.29
 [0.2.28]: https://github.com/aaronsuns/melarka/compare/v0.2.27...v0.2.28
 [0.2.27]: https://github.com/aaronsuns/melarka/compare/v0.2.26...v0.2.27

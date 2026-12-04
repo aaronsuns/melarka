@@ -1,0 +1,1 @@
+Lägg till ett helt album, eller alla en artists låtar, i favoriter med ett tryck. När YouTube misslyckas säger appen nu varför och vad du kan göra, och yt-dlp, nedladdaren, uppdaterar sig själv varje dag.

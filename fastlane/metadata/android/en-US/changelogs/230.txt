@@ -1,0 +1,1 @@
+Add a whole album, or all of an artist's songs, to your favorites with one tap. When YouTube fails, the app now says why and what to do, and yt-dlp, the downloader, updates itself every day.
