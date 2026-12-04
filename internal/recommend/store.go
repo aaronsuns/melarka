@@ -34,6 +34,8 @@ type Result struct {
 	Items       []Item `json:"items"`
 	RefreshedAt *int64 `json:"refreshed_at"`
 	Refreshing  bool   `json:"refreshing"`
+	// Progress is set while this user's refresh is running (not while it only waits in the queue).
+	Progress *Progress `json:"progress,omitempty"`
 }
 
 // pendingWhere: a refresh was asked for after the last one finished or failed.
@@ -102,6 +104,9 @@ func (s *Service) List(ctx context.Context, userID int64) (Result, error) {
 	}
 	s.mu.Lock()
 	res.Refreshing = pending || s.running == userID
+	if s.running == userID && s.progTotal > 0 {
+		res.Progress = &Progress{Done: s.progDone, Total: s.progTotal}
+	}
 	s.mu.Unlock()
 	return res, nil
 }

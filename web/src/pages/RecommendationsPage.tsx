@@ -1,5 +1,6 @@
 import { RecommendationList } from "../components/RecommendationList";
 import { useRecommendations } from "../components/useRecommendations";
+import { RefreshStatus } from "../components/RefreshStatus";
 import { useT } from "../i18n/i18n";
 
 /** All of the user's recommendations, with 刷新. */
@@ -14,6 +15,7 @@ export default function RecommendationsPage() {
           {refreshing ? t("recs.refreshing") : t("recs.refresh")}
         </button>
       )}
+      <RefreshStatus refreshing={refreshing} progress={data?.progress} />
       {refreshError && <p className="error small">{refreshError}</p>}
       {loadError && <p className="error small">{t("recs.loadFailed")}</p>}
       {data && !data.enabled && <p className="muted">{t("recs.off")}</p>}

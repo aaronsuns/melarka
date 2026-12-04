@@ -238,3 +238,21 @@ test("a fresh list is left alone", async () => {
   await new Promise((r) => setTimeout(r, 50));
   expect(post).not.toHaveBeenCalled();
 });
+
+test("a refresh says what it is doing: it takes minutes, how far it is, and the list stays usable", async () => {
+  renderWithApp(<RecommendationsPage />, {
+    routes: { "GET /api/v1/me/recommendations": () => recs([rec(1)], { refreshing: true, progress: { done: 3, total: 10 } }), "GET /api/v1/downloads": () => ({ body: [] }) },
+  });
+  expect(await screen.findByText("推荐歌曲1")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("可能要几分钟");
+  expect(screen.getByRole("status")).toHaveTextContent("已读完你的 3/10 首歌");
+  expect(screen.getByRole("button", { name: "正在刷新…" })).toBeDisabled();
+});
+
+test("a refresh still waiting in the queue says so", async () => {
+  renderWithApp(<RecommendationsPage />, {
+    routes: { "GET /api/v1/me/recommendations": () => recs([rec(1)], { refreshing: true }), "GET /api/v1/downloads": () => ({ body: [] }) },
+  });
+  expect(await screen.findByText("推荐歌曲1")).toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("正在排队");
+});

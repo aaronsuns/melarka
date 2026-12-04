@@ -584,5 +584,8 @@
   "star.text": "Melarka 免費開源。如果它對你有用，在 GitHub 點個星，能幫更多家庭找到它。",
   "star.link": "到 GitHub 點星",
   "star.dismiss": "不用了",
-  "nav.meUpdate": "有新版本可升級", "settings.adminUpdate": "有新版"
+  "nav.meUpdate": "有新版本可升級", "settings.adminUpdate": "有新版",
+  "recs.refreshingHint": "正在為你挑選新歌，可能要幾分鐘。下面的清單可以照常使用，新歌會自動出現。",
+  "recs.refreshingProgress": "已讀完你的 {done}/{total} 首歌。",
+  "recs.refreshingQueued": "正在排隊，馬上開始。"
 }

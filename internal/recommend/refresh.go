@@ -22,8 +22,28 @@ func (s *Service) Refresh(ctx context.Context, userID int64) error {
 	if err != nil {
 		return err
 	}
+	excl, err := s.exclusions(ctx, userID)
+	if err != nil {
+		return err
+	}
 	var sugg []suggestion
 	seedVideos := map[string]bool{}
+	// topList ranks what has been gathered so far, minus what must never be suggested.
+	topList := func() []ranked {
+		var kept []suggestion
+		for _, sg := range sugg {
+			if playable(sg.video) && !excl.videos[sg.video.ID] && !seedVideos[sg.video.ID] && !excl.inLibrary(sg.video) {
+				kept = append(kept, sg)
+			}
+		}
+		top := s.boost(ctx, userID, rank(seeds, kept))
+		if len(top) > keepTop {
+			top = top[:keepTop]
+		}
+		return top
+	}
+	s.setProgress(userID, 0, len(seeds))
+	defer s.clearProgress(userID)
 	tried, failed := 0, 0
 	var lastErr error
 	lastfmOK := s.LastFM != nil
@@ -66,27 +86,21 @@ func (s *Service) Refresh(ctx context.Context, userID int64) error {
 			}
 			sugg = append(sugg, got...)
 		}
+		s.setProgress(userID, i+1, len(seeds))
+		// The user is waiting on a minutes-long run: publish what is ranked so far, so new picks
+		// appear while the rest is still being read. The run is only marked done at the end.
+		if i+1 >= partialAfter && i+1 < len(seeds) {
+			if top := topList(); len(top) > 0 {
+				if err := s.storeList(ctx, userID, seeds, top, false); err != nil {
+					return err
+				}
+			}
+		}
 	}
 	if tried > 0 && failed == tried {
 		return fmt.Errorf("recommendations: every lookup failed: %w", lastErr)
 	}
-	excl, err := s.exclusions(ctx, userID)
-	if err != nil {
-		return err
-	}
-	for v := range seedVideos {
-		excl.videos[v] = true
-	}
-	var kept []suggestion
-	for _, sg := range sugg {
-		if playable(sg.video) && !excl.videos[sg.video.ID] && !excl.inLibrary(sg.video) {
-			kept = append(kept, sg)
-		}
-	}
-	top := s.boost(ctx, userID, rank(seeds, kept))
-	if len(top) > keepTop {
-		top = top[:keepTop]
-	}
+	top := topList()
 	if len(top) == 0 {
 		// Nothing new to suggest: never wipe a list the user still has; record
 		// the try (so it no longer shows as refreshing) and keep it.
@@ -100,7 +114,7 @@ func (s *Service) Refresh(ctx context.Context, userID int64) error {
 			return err
 		}
 	}
-	return s.store(ctx, userID, seeds, top)
+	return s.storeList(ctx, userID, seeds, top, true)
 }
 
 // lastfmSuggestions: Last.fm's top similar tracks for the seed (or, when it
@@ -256,8 +270,8 @@ func (ex exclusion) inLibrary(v ytdlp.Video) bool {
 	return false
 }
 
-// store replaces the user's list and marks the refresh done.
-func (s *Service) store(ctx context.Context, userID int64, seeds []Seed, top []ranked) error {
+// storeList replaces the user's list; done also marks the refresh finished (a partial list leaves it running).
+func (s *Service) storeList(ctx context.Context, userID int64, seeds []Seed, top []ranked, done bool) error {
 	now := s.now().Unix()
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -276,9 +290,11 @@ func (s *Service) store(ctx context.Context, userID int64, seeds []Seed, top []r
 			return err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO recommendation_users(user_id,refreshed_at) VALUES (?,?)
-		ON CONFLICT(user_id) DO UPDATE SET refreshed_at=excluded.refreshed_at`, userID, now); err != nil {
-		return err
+	if done {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO recommendation_users(user_id,refreshed_at) VALUES (?,?)
+			ON CONFLICT(user_id) DO UPDATE SET refreshed_at=excluded.refreshed_at`, userID, now); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

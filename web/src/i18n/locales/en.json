@@ -592,5 +592,8 @@
   "star.text": "Melarka is free and open source. If it is useful to you, a star on GitHub helps other families find it.",
   "star.link": "Star on GitHub",
   "star.dismiss": "No thanks",
-  "nav.meUpdate": "A new version is available", "settings.adminUpdate": "New version"
+  "nav.meUpdate": "A new version is available", "settings.adminUpdate": "New version",
+  "recs.refreshingHint": "Picking new songs for you. This can take a few minutes: the list below stays usable and new picks appear by themselves.",
+  "recs.refreshingProgress": "{done} of {total} of your songs read.",
+  "recs.refreshingQueued": "Waiting for its turn."
 }

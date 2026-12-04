@@ -113,6 +113,8 @@ export interface Recommendations {
   items: Recommendation[];
   refreshed_at: number | null;
   refreshing: boolean;
+  /** While this user's refresh is running: how many of their seed songs are read. Absent while it waits in the queue. */
+  progress?: { done: number; total: number };
   enabled: boolean;
 }
 

@@ -592,5 +592,8 @@
   "star.text": "Melarka är gratis och öppen källkod. Om den är till nytta hjälper en stjärna på GitHub andra familjer att hitta den.",
   "star.link": "Stjärnmärk på GitHub",
   "star.dismiss": "Nej tack",
-  "nav.meUpdate": "En ny version finns", "settings.adminUpdate": "Ny version"
+  "nav.meUpdate": "En ny version finns", "settings.adminUpdate": "Ny version",
+  "recs.refreshingHint": "Väljer nya låtar åt dig. Det kan ta några minuter: listan nedan fungerar som vanligt och nya förslag dyker upp av sig själva.",
+  "recs.refreshingProgress": "{done} av {total} av dina låtar lästa.",
+  "recs.refreshingQueued": "Väntar på sin tur."
 }

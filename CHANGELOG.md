@@ -15,6 +15,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
   rebuilds it in the background while the current list stays on screen, so 刷新 is rarely needed and nobody
   waits for it. The nightly run is unchanged.
 
+- **A For you refresh shows new picks as it goes and says what it is doing.** The server publishes the
+  ranked list after the first two songs it has read instead of only at the end, and the page (and Home) say
+  "this takes a few minutes", how many of your songs are read (3/10), or that the refresh is waiting its turn.
+  The current list stays usable meanwhile. Before, 刷新 only turned grey.
+
 ### Added
 
 - **Admins see "a new version is out" from any page.** When the daily check finds a newer release, the 我的 tab

@@ -132,7 +132,8 @@ more seeds, and by better-liked ones, ranks higher.
   interested**, anything under 1 or over 10 minutes, live streams, and compilations.
 - The list refreshes nightly at `recommendations.refresh_at`, one user at a time, and on demand
   with **Refresh**. A list older than 12 hours is also rebuilt in the background when its owner opens
-  Melarka (once per page load); the old list stays on screen meanwhile.
+  Melarka (once per page load); the old list stays on screen meanwhile, and a running refresh swaps in
+  a partial list after the first two songs it has read, so new picks show up within a minute or so.
 - The work is gentle: yt-dlp runs niced, yields to people's searches, and searches at most 20
   seed songs per user per day. Failures wait and are not retried in a loop.
 

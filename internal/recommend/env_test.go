@@ -32,6 +32,8 @@ type fakeYT struct {
 	// stats: views and likes per video id (absent: an error); statsAsked records each Stats call.
 	stats      map[string][2]int64
 	statsAsked []string
+	// onMix, when set, runs at the start of every Mix call (before the lock is taken).
+	onMix func(id string)
 }
 
 func (f *fakeYT) Stats(ctx context.Context, id string) (int64, int64, error) {
@@ -57,6 +59,9 @@ func (f *fakeYT) SearchTop(ctx context.Context, q string, n int) ([]ytdlp.Video,
 }
 
 func (f *fakeYT) Mix(ctx context.Context, id string, max int) ([]ytdlp.Video, error) {
+	if f.onMix != nil {
+		f.onMix(id)
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.mixes = append(f.mixes, id)

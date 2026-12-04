@@ -64,6 +64,7 @@ const (
 	lastfmPerSeed     = 5
 	lastfmArtists     = 2  // artist.getSimilar fallback
 	keepTop           = 30 // about 30 shown
+	partialAfter      = 2  // seeds read before the first partial list is shown during a refresh
 	seedSearchesDay   = 20
 	otherSearchesDay  = 20 // Last.fm suggestions resolved to YouTube
 	missRetry         = 30 * 24 * time.Hour
@@ -98,6 +99,30 @@ type Service struct {
 	wake    chan struct{}
 	mu      sync.Mutex
 	running int64 // user being refreshed now
+	// progress is how many of the running user's seeds are read (for the "3 of 10" line on the page).
+	progDone, progTotal int
+}
+
+// Progress is how far the running refresh is: Done of Total seed songs read.
+type Progress struct {
+	Done  int `json:"done"`
+	Total int `json:"total"`
+}
+
+func (s *Service) setProgress(userID int64, done, total int) {
+	s.mu.Lock()
+	if s.running == userID {
+		s.progDone, s.progTotal = done, total
+	}
+	s.mu.Unlock()
+}
+
+func (s *Service) clearProgress(userID int64) {
+	s.mu.Lock()
+	if s.running == userID {
+		s.progDone, s.progTotal = 0, 0
+	}
+	s.mu.Unlock()
 }
 
 func (s *Service) init() {

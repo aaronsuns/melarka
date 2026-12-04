@@ -399,3 +399,50 @@ func TestRefreshWithNothingNewKeepsTheList(t *testing.T) {
 		t.Fatalf("%s refreshing=%v refreshed=%v", ids(res.Items), res.Refreshing, *res.RefreshedAt)
 	}
 }
+
+// A refresh shows what it has ranked after the first two seeds, long before it ends, and only the last
+// store marks it finished (refreshed_at moves only then).
+func TestRefreshPublishesPartialListsWhileRunning(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	u := e.user("u")
+	for i := range 4 {
+		tr := e.track(fmt.Sprintf("Seed%d", i), fmt.Sprintf("Artist%d", i), 200)
+		e.play(u, tr, 3, t0.Add(-time.Duration(i+1)*time.Hour), 200)
+		v := fmt.Sprintf("seedvideo%02d", i)
+		e.download(u, v, "done", tr)
+		e.yt.mix[v] = []ytdlp.Video{vid(fmt.Sprintf("suggested%02d", i), fmt.Sprintf("Pick %d", i), "c", 200)}
+	}
+	e.exec(`INSERT INTO recommendation_users(user_id,refreshed_at) VALUES (?,5)`, u)
+	var mid []string
+	var midRefreshed int64
+	var reads int
+	e.yt.onMix = func(string) {
+		reads++
+		if reads == 4 { // the last seed is about to be read: two have been published
+			res, _ := e.svc.List(ctx, u)
+			mid = append(mid, ids2(res.Items)...)
+			if res.RefreshedAt != nil {
+				midRefreshed = *res.RefreshedAt
+			}
+		}
+	}
+	if err := e.svc.Refresh(ctx, u); err != nil {
+		t.Fatal(err)
+	}
+	if len(mid) != 3 || midRefreshed != 5 {
+		t.Fatalf("mid-run list %v refreshed_at %d: want the first 3 picks and the old refreshed_at", mid, midRefreshed)
+	}
+	res, _ := e.svc.List(ctx, u)
+	if len(res.Items) != 4 || res.RefreshedAt == nil || *res.RefreshedAt == 5 {
+		t.Fatalf("end: %d items, refreshed_at %v", len(res.Items), res.RefreshedAt)
+	}
+}
+
+func ids2(items []Item) []string {
+	var out []string
+	for _, it := range items {
+		out = append(out, it.VideoID)
+	}
+	return out
+}
