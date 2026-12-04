@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { vi, afterEach } from "vitest";
 import { forgetFailedCovers } from "../components/Cover";
+import { resetAutoRefreshForTests } from "../components/useRecommendations";
 import { setLocale, setServerDefault, setUserLanguage } from "../i18n/i18n";
 
 // The whole suite runs in zh-Hans (the e2e default and the locale most of
@@ -36,6 +37,7 @@ afterEach(() => {
   setServerDefault(null);
   setLocale("zh-Hans");
   forgetFailedCovers();
+  resetAutoRefreshForTests();
 });
 
 // jsdom doesn't implement real media playback. A few tests exercise a

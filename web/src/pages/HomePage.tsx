@@ -15,7 +15,7 @@ import { TrackList } from "../components/TrackList";
 import { errorMessage } from "../i18n/errors";
 import { useT } from "../i18n/i18n";
 import { usePlayer } from "../player/PlayerProvider";
-import { HeartIcon, RadioIcon, ShuffleIcon } from "../components/icons";
+import { HeartIcon, PauseFillIcon, PlayFillIcon, RadioIcon, ShuffleIcon } from "../components/icons";
 
 export default function HomePage() {
   const t = useT();
@@ -94,7 +94,10 @@ export default function HomePage() {
             <div className="ellipsis">{player.current.title}</div>
             <div className="ellipsis muted small">{player.current.artist}</div>
           </div>
-          <button className="primary" onClick={player.toggle}>{player.playing ? t("common.pause") : t("common.play")}</button>
+          {/* An icon, not the word: "播放" wrapped into a vertical stack when the row was narrow. */}
+          <button className="resume-play" aria-label={player.playing ? t("common.pause") : t("common.play")} onClick={player.toggle}>
+            {player.playing ? <PauseFillIcon size={26} /> : <PlayFillIcon size={26} />}
+          </button>
         </section>
       )}
       {youtubeOn && <RecommendationsSection />}

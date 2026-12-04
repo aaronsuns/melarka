@@ -5,6 +5,15 @@ import { errorMessage } from "../i18n/errors";
 
 export const RECS_POLL_MS = 3000;
 
+/** A list older than this is rebuilt in the background when the user opens Melarka. The nightly run keeps most lists fresher than this. */
+export const RECS_STALE_S = 12 * 3600;
+
+// Asked once per page load (per signed-in browser tab): a failing refresh is not retried by every visit to Home.
+let autoAsked = false;
+export function resetAutoRefreshForTests() {
+  autoAsked = false;
+}
+
 /**
  * The signed-in user's recommendations. While the server says a refresh is
  * running it polls every 3 s — only while the page is visible (becoming
@@ -29,6 +38,22 @@ export function useRecommendations() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Stale-while-revalidate: the current list is shown at once; a stale (or never built) one is rebuilt in
+  // the background, so the user rarely has to press 刷新 and wait. The page then polls like a manual refresh.
+  const stale =
+    data !== null &&
+    data.enabled &&
+    !data.refreshing &&
+    (data.refreshed_at === null || Date.now() / 1000 - data.refreshed_at > RECS_STALE_S);
+  useEffect(() => {
+    if (!stale || autoAsked) return;
+    autoAsked = true;
+    api
+      .refreshRecommendations()
+      .then(load)
+      .catch(() => {}); // silent: the old list stays and the button is still there
+  }, [stale, load]);
 
   const refreshing = posting || (data?.refreshing ?? false);
 

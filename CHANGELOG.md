@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+### Changed
+
+- **Home's 继续播放 has a round play/pause button** instead of the word 播放, which stacked into a vertical
+  column when the row was narrow.
+- **For you refreshes itself when it is stale.** Opening Melarka with a list older than 12 hours (or none yet)
+  rebuilds it in the background while the current list stays on screen, so 刷新 is rarely needed and nobody
+  waits for it. The nightly run is unchanged.
+
 ### Added
 
 - **Admins see "a new version is out" from any page.** When the daily check finds a newer release, the 我的 tab

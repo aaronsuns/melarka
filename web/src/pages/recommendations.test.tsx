@@ -18,7 +18,7 @@ const rec = (n: number, extra: Partial<Recommendation> = {}): Recommendation => 
 });
 
 const recs = (items: Recommendation[], extra: Partial<Recommendations> = {}) => ({
-  body: { items, refreshed_at: 1, refreshing: false, enabled: true, ...extra },
+  body: { items, refreshed_at: Math.floor(Date.now() / 1000), refreshing: false, enabled: true, ...extra },
 });
 
 const job = (extra: Partial<DownloadJob> = {}): DownloadJob => ({
@@ -214,4 +214,27 @@ test("a recommendation shows YouTube's view and like counts when known", async (
   });
   expect(await screen.findByText(/2\.3亿次播放 · 365\.3万赞/)).toBeInTheDocument();
   expect(screen.getAllByText(/次播放/)).toHaveLength(1);
+});
+
+test("a list older than 12 hours is rebuilt in the background when the page opens, once", async () => {
+  const post = vi.fn(() => ({ status: 204 }));
+  renderWithApp(<RecommendationsPage />, {
+    routes: { "GET /api/v1/me/recommendations": () => recs([rec(1)], { refreshed_at: 1 }), "POST /api/v1/me/recommendations/refresh": post, "GET /api/v1/downloads": () => ({ body: [] }) },
+  });
+  expect(await screen.findByText("推荐歌曲1")).toBeInTheDocument(); // the old list is there at once
+  await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+});
+
+test("a fresh list is left alone", async () => {
+  const post = vi.fn(() => ({ status: 204 }));
+  renderWithApp(<RecommendationsPage />, {
+    routes: {
+      "GET /api/v1/me/recommendations": () => recs([rec(1)], { refreshed_at: Math.floor(Date.now() / 1000) - 3600 }),
+      "POST /api/v1/me/recommendations/refresh": post,
+      "GET /api/v1/downloads": () => ({ body: [] }),
+    },
+  });
+  expect(await screen.findByText("推荐歌曲1")).toBeInTheDocument();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(post).not.toHaveBeenCalled();
 });
