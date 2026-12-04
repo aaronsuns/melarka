@@ -27,6 +27,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ### Added
 
+- **For you learns from what you dismiss and what you download.** 不感兴趣 now remembers the video's channel:
+  a channel whose picks you keep dismissing is suggested less (each dismissal in the last 180 days counts),
+  and a channel you have downloaded songs from is suggested more. The list is also spread out: at most 3 picks
+  from one channel (unless you download from it) and no single seed song fills it, so one re-upload channel
+  or one very-played song can't take over.
 - **"别再根据这首歌推荐" on every For you row.** A song that a child (or a habit) plays over and over can
   take over your picks. The new link next to "因为你常听 …" stops recommendations from being built from that
   song, removes the picks it already caused, and stays after the song leaves your favorites. The song itself

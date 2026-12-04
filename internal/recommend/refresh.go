@@ -26,6 +26,10 @@ func (s *Service) Refresh(ctx context.Context, userID int64) error {
 	if err != nil {
 		return err
 	}
+	chFactors, err := s.channelFactors(ctx, userID)
+	if err != nil {
+		return err
+	}
 	var sugg []suggestion
 	seedVideos := map[string]bool{}
 	// topList ranks what has been gathered so far, minus what must never be suggested.
@@ -36,11 +40,9 @@ func (s *Service) Refresh(ctx context.Context, userID int64) error {
 				kept = append(kept, sg)
 			}
 		}
-		top := s.boost(ctx, userID, rank(seeds, kept))
-		if len(top) > keepTop {
-			top = top[:keepTop]
-		}
-		return top
+		// What this user did with a channel counts: downloads raise it, 不感兴趣 lowers it.
+		ranked := applyChannelFactors(rank(seeds, kept), chFactors)
+		return diversify(s.boost(ctx, userID, ranked), keepTop, chFactors)
 	}
 	s.setProgress(userID, 0, len(seeds))
 	defer s.clearProgress(userID)

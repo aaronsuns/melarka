@@ -130,6 +130,10 @@ more seeds, and by better-liked ones, ranks higher.
 
 - Never suggested: songs already downloaded or in the library, songs you marked **Not
   interested**, anything under 1 or over 10 minutes, live streams, and compilations.
+- **Your answers shape the list.** A channel whose picks you dismiss again and again (within the last 180
+  days) is suggested less; a channel you have downloaded from is suggested more. The list holds at most
+  three picks from one channel (unless you download from it), and no single seed song takes more than its
+  share. Dismissals made before this was added don't remember their channel and have no effect on it.
 - **别再根据这首歌推荐** (under a pick's reason) stops that song from seeding your recommendations for
   good, even after it leaves your favorites, and removes the picks it caused. The song stays in your
   library and shuffle, unlike 不喜欢. There is no list of muted songs to undo it yet.

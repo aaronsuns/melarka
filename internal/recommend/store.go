@@ -145,8 +145,10 @@ func (s *Service) Dismiss(ctx context.Context, userID int64, videoID string) err
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO recommendation_dismissals(user_id,video_id,created_at) VALUES (?,?,?)`,
-		userID, videoID, s.now().Unix()); err != nil {
+	// The channel is kept with the dismissal: dismissing a channel's picks again and again lowers that channel (taste.go).
+	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO recommendation_dismissals(user_id,video_id,created_at,channel)
+		VALUES (?,?,?,COALESCE((SELECT channel FROM recommendations WHERE user_id=? AND video_id=?),''))`,
+		userID, videoID, s.now().Unix(), userID, videoID); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM recommendations WHERE user_id=? AND video_id=?`, userID, videoID); err != nil {

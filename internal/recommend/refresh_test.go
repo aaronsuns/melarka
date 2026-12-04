@@ -148,7 +148,7 @@ func TestRefreshKeepsTopThirtyAndReplaces(t *testing.T) {
 	e.download(u, "seedvideo01", "done", s)
 	var vs []ytdlp.Video
 	for i := range 60 {
-		vs = append(vs, vid(fmt.Sprintf("candidat%03d", i), fmt.Sprintf("Song %d", i), "c", 200))
+		vs = append(vs, vid(fmt.Sprintf("candidat%03d", i), fmt.Sprintf("Song %d", i), fmt.Sprintf("c%d", i), 200)) // one channel each: diversify would cap a shared one
 	}
 	e.yt.mix["seedvideo01"] = vs
 	if err := e.svc.Refresh(ctx, u); err != nil {
