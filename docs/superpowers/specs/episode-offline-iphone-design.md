@@ -1,0 +1,90 @@
+# Channel episodes offline on iPhone: design
+
+Status: proposed 2026-12-05. Nothing is built yet.
+
+## Why
+
+Before a flight Aaron wants to put some **channel episodes** (podcast-like YouTube episodes, the 频道 tab)
+on the iPhone and listen with no network. Today the iPhone app's offline cache only holds **favorite songs**
+(`ios/Sources/Cache`); episodes always stream (`PlayerEngine`: "Episodes always stream"). Putting an episode
+into the music library as a favorite would make it sync offline, but it would then appear in everyone's
+shuffle, radio and recommendations, which the channel design keeps episodes out of on purpose
+([configuration.md](../../configuration.md#channels)). So episodes get their own offline copy.
+
+## Goal and non-goals
+
+- A **下载到手机 (Download to phone)** action per episode, in the iPhone app only. The audio is saved on the
+  phone and plays with no network, with the same resume position as online.
+- Non-goals for this step: the web app in a browser (separate cache, service worker) and the Android app;
+  automatic downloading of a channel's new episodes; video offline.
+
+## What the server already gives
+
+`GET /api/v1/episodes/{id}/stream?kind=audio` serves the episode's audio file (`audio/mp4`) with `Range`
+support (`http.ServeContent`), so the phone can download it as it is and resume an interrupted download.
+**No server change is planned.** The server deletes an episode `keep_days` after it was published
+(unless kept or played in the last two days); a copy on the phone is independent of that, which is part of
+the value. Position is saved with the existing episode position API.
+
+## Design
+
+### Native storage: `EpisodeCache` (new, beside `CacheStore`)
+
+- Its own folder (excluded from iCloud backup, like the favorites cache) and its own small index file:
+  per episode the id, title, channel, duration, thumbnail file, bytes, state (`downloading` | `ready`),
+  downloaded-at, last position, played.
+- Its own size cap, default 2 GB (about 60 MB per hour of audio), chosen in the native settings next to the
+  favorites cap. The two caches never evict each other. When the cap is reached a download is refused
+  with a clear message; nothing is evicted silently.
+- Downloads use a background `URLSession` with resume data, so they continue with the app in the
+  background and survive a relaunch.
+
+### Bridge
+
+Web to native (new messages in `WebMessage.swift`; the field names are binding for `nativeBridge.ts`):
+
+- `offlineEpisode {id, on}`: download (`on: true`) or remove (`false`) an episode. Native reads the episode's
+  metadata from the web's own `Episode` object, sent in the same message as `meta`, like queue items.
+- `offlineEpisodes {}`: ask for the state list (also answered on `hello`).
+
+Native to web: `offlineEpisodes {items: [{id, state, pct, bytes}]}`, pushed when it changes (progress at most
+twice a second), so the web shows a progress ring, a ✓ and 删除 without polling.
+
+### Playback
+
+- `PlayerEngine` asks `EpisodeCache.localURL(episodeID:)` before it builds a stream URL for an `episode`
+  item, exactly as it does for tracks (`cache.localURL(trackID:)`), and plays the file. The queue, the
+  position saving, the speed (1x to 2x), the sleep timer and the lock screen keep working: they do not care
+  where the bytes come from.
+- Position and "played" are kept in the index while offline and sent to the server when the network is
+  back (the same flush as play events).
+
+### The offline player screen
+
+`OfflinePlayerView` ("Stay Offline", also what the app shows when the server cannot be reached) gets an
+**Episodes** section under the favorites: downloaded episodes, newest first, with the resume position and
+a remove button. With no network and no cached favorites the screen is no longer empty.
+
+### Web UI
+
+Only when `hasNative()` and the platform is iOS: on the episode page and on each episode row of a channel,
+a **下载到手机** button that turns into a progress ring, then **已下载** with a remove action. A Settings
+line shows the space used by downloaded episodes. All strings in the four locales.
+
+## Phases
+
+1. `EpisodeCache` and its downloads, with unit tests (`Tests/EpisodeCacheTests.swift`, using the fakes in
+   `Tests/Fakes.swift`).
+2. Bridge messages both ways, tests in `WebMessageTests` and the web's bridge tests.
+3. Engine playback from the file, offline screen section.
+4. Web buttons, settings line, translations, docs, changelog.
+
+The iOS unit tests run in CI (`ios` job). What CI cannot show is the real behaviour on a phone: background
+downloads, a flight-mode run and the lock screen. Aaron checks those on the device through Xcode (the test
+build goes over the installed Melarka, see the iOS notes), once phase 3 is in.
+
+## Open choices (defaults in bold)
+
+- Download only by hand (**yes**) or also "keep the newest N episodes of this channel on the phone" later.
+- Episodes listened to to the end: **stay until removed**, with a "remove listened" action in Settings.
+- Episode size cap: **2 GB**, chosen in Settings from 1, 2, 5, 10 GB like the favorites cap.
