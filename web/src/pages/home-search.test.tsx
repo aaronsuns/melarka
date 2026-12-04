@@ -34,25 +34,6 @@ test("home shows an error line when its lists fail to load", async () => {
   expect(await screen.findByText("加载失败：数据库忙")).toBeInTheDocument();
 });
 
-// The radio tap primes the element before awaiting the fetch.
-test("personal radio primes the audio element synchronously in the tap", async () => {
-  const { audio } = renderWithApp(<HomePage />, {
-    routes: { "GET /api/v1/tracks": () => page([]), "GET /api/v1/radio/next": () => ({ body: [] }) },
-  });
-  const btn = await screen.findByRole("button", { name: /私人电台/ });
-  act(() => btn.click());
-  expect(audio.play).toHaveBeenCalledTimes(1); // before the radio fetch has resolved
-  expect(await screen.findByText("先收藏几首歌，电台会更懂你")).toBeInTheDocument();
-});
-
-test("personal radio plays what the server suggests", async () => {
-  const { audio } = renderWithApp(<HomePage />, {
-    routes: { "GET /api/v1/tracks": () => page([]), "GET /api/v1/radio/next": () => ({ body: [tr(5), tr(6)] }) },
-  });
-  await userEvent.click(await screen.findByRole("button", { name: /私人电台/ }));
-  await vi.waitFor(() => expect(audio.src).toContain("/tracks/5/stream"));
-});
-
 // The 随机播放 button shuffles the whole library.
 test("home shuffle button primes synchronously and plays random tracks", async () => {
   const { audio } = renderWithApp(<HomePage />, {

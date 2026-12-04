@@ -42,12 +42,9 @@
 
   "home.continuePlaying": "Continue playing",
   "home.downloadingCount_one": "Downloading {count} song", "home.downloadingCount_other": "Downloading {count} songs",
-  "home.radio": "My radio", "home.radioHint": "Based on your favorites and most-played songs",
   "home.shuffleFavorites": "Shuffle favorites",
   "player.noFavoritesShuffleAll": "No favorites yet - shuffling your whole library",
   "home.shuffle": "Shuffle", "home.shuffleHint": "Shuffles your whole library",
-  "home.radioEmpty": "Favorite a few songs first and radio will learn your taste",
-  "home.radioUnavailable": "Radio is temporarily unavailable",
   "home.shuffleUnavailable": "Shuffle is temporarily unavailable",
   "home.loadFailed": "Couldn't load: {msg}", "home.networkError": "Network error",
   "home.pendingTitle": "New & undecided", "home.pendingHint": "Played 3 times keeps it automatically — delete it if it's not for you",

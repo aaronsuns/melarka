@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ### Changed
 
+- **Home has two quick-play buttons, with 随机播放收藏 first and green.** Its icon is now 🔀 plus a filled ♥ (a
+  lone outlined heart looked like "go to my favorites"). The 私人电台 button is gone from Home: it
+  overlapped the two shuffles. The player still keeps going with songs picked from your favorites and
+  listening when a queue runs out.
+
 - **Home's 继续播放 has a round play/pause button** instead of the word 播放, which stacked into a vertical
   column when the row was narrow.
 - **For you refreshes itself when it is stale.** Opening Melarka with a list older than 12 hours (or none yet)

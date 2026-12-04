@@ -42,12 +42,9 @@
 
   "home.continuePlaying": "继续播放",
   "home.downloadingCount_other": "下载中 {count} 首",
-  "home.radio": "私人电台", "home.radioHint": "根据你的收藏和常听的歌",
   "home.shuffleFavorites": "随机播放收藏",
   "player.noFavoritesShuffleAll": "还没有收藏，已随机播放整个音乐库",
   "home.shuffle": "随机播放", "home.shuffleHint": "打乱整个音乐库",
-  "home.radioEmpty": "先收藏几首歌，电台会更懂你",
-  "home.radioUnavailable": "电台暂时不可用",
   "home.shuffleUnavailable": "随机播放暂时不可用",
   "home.loadFailed": "加载失败：{msg}", "home.networkError": "网络错误",
   "home.pendingTitle": "待定新歌", "home.pendingHint": "听满 3 次自动保留，不喜欢就删掉",

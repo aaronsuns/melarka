@@ -60,7 +60,7 @@ A one-minute tour (demo data): on [melarka.zexa.se](https://melarka.zexa.se) (En
 
 <!-- SCREENSHOTS -->
 <p align="center">
-  <img src="docs/screenshots/phone-home.jpg" width="24%" alt="Home: shuffle favorites, shuffle all, personal radio, continue playing, For you, top tags">
+  <img src="docs/screenshots/phone-home.jpg" width="24%" alt="Home: shuffle favorites, shuffle all, continue playing, For you, top tags">
   <img src="docs/screenshots/phone-now-playing.jpg" width="24%" alt="Now Playing with synced lyrics">
   <img src="docs/screenshots/phone-now-playing-cover.jpg" width="24%" alt="Now Playing on the cover">
   <img src="docs/screenshots/phone-favorites.jpg" width="24%" alt="Favorites with one-tap shuffle">
@@ -122,7 +122,7 @@ In a desktop browser: Home and Albums. Demo data: invented songs and channels, g
   names, Last.fm, an optional AI agent skill, or by hand.
 - **Quick account switch**: sign in to each family member's account once on a phone, then switch with
   one tap under 我的 (Me), no password, so a child's songs stay out of a parent's favorites and "For you".
-- **Personal radio**, favorites, playlists, **My downloads**, and search that remembers your last
+- **Endless play** (when a queue runs out it carries on with songs picked from your favorites and listening), favorites, playlists, **My downloads**, and search that remembers your last
   20 searches.
 - **Offline cache** in the web app too: favorites stay on the phone at `high` quality under a
   size limit you pick, so they keep playing in tunnels and dead zones.

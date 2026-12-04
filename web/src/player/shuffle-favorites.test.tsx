@@ -26,11 +26,13 @@ test("home: the favorites shuffle is the first button, primes in the tap, and qu
   expect(audio.play).toHaveBeenCalledTimes(1); // primed before the fetch resolved
   await vi.waitFor(() => expect(audio.src).toContain("/tracks/7/stream"));
   expect(p.queue.source).toBe("favorites");
-  // One row of same-style quick-play buttons: favorites, global shuffle, radio.
+  // Two quick-play buttons: favorites (the green main one, 🔀 + a filled ♥) and the global shuffle.
   const row = btn.closest(".quick-actions")!;
   const quick = [...row.querySelectorAll("button")];
-  expect(quick.map((b) => b.textContent)).toEqual(["随机播放收藏", "随机播放", "私人电台"]);
-  for (const b of quick) expect(b.className).toBe("secondary quick");
+  expect(quick.map((b) => b.textContent)).toEqual(["随机播放收藏", "随机播放"]);
+  expect(quick[0].className).toBe("secondary quick quick-main");
+  expect(quick[0].querySelectorAll("svg").length).toBe(2);
+  expect(quick[1].className).toBe("secondary quick");
 });
 
 test("library favorites tab: a compact shuffle-favorites button sits in the tab header, above the songs", async () => {

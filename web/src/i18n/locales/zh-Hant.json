@@ -42,12 +42,9 @@
 
   "home.continuePlaying": "繼續播放",
   "home.downloadingCount_other": "下載中 {count} 首",
-  "home.radio": "私人電台", "home.radioHint": "根據你的收藏和常聽的歌曲",
   "home.shuffleFavorites": "隨機播放收藏",
   "player.noFavoritesShuffleAll": "還沒有收藏，已隨機播放整個音樂庫",
   "home.shuffle": "隨機播放", "home.shuffleHint": "打亂整個音樂庫",
-  "home.radioEmpty": "先收藏幾首歌，電台會更懂你",
-  "home.radioUnavailable": "電台暫時無法使用",
   "home.shuffleUnavailable": "隨機播放暫時無法使用",
   "home.loadFailed": "載入失敗：{msg}", "home.networkError": "網路錯誤",
   "home.pendingTitle": "待定新歌", "home.pendingHint": "聽滿 3 次會自動保留，不喜歡就刪掉",

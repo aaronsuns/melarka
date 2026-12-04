@@ -42,12 +42,9 @@
 
   "home.continuePlaying": "Fortsätt spela",
   "home.downloadingCount_one": "Laddar ner {count} låt", "home.downloadingCount_other": "Laddar ner {count} låtar",
-  "home.radio": "Min radio", "home.radioHint": "Baserat på dina favoriter och mest spelade låtar",
   "home.shuffleFavorites": "Blanda favoriter",
   "player.noFavoritesShuffleAll": "Inga favoriter än – blandar hela biblioteket",
   "home.shuffle": "Blanda", "home.shuffleHint": "Blandar hela ditt bibliotek",
-  "home.radioEmpty": "Favoritmarkera några låtar först, så lär sig radion din smak",
-  "home.radioUnavailable": "Radion är tillfälligt otillgänglig",
   "home.shuffleUnavailable": "Blanda är tillfälligt otillgängligt",
   "home.loadFailed": "Det gick inte att läsa in: {msg}", "home.networkError": "Nätverksfel",
   "home.pendingTitle": "Nya & obestämda", "home.pendingHint": "Spelas den 3 gånger behålls den automatiskt – radera den annars",

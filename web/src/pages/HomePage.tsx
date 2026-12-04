@@ -15,7 +15,7 @@ import { TrackList } from "../components/TrackList";
 import { errorMessage } from "../i18n/errors";
 import { useT } from "../i18n/i18n";
 import { usePlayer } from "../player/PlayerProvider";
-import { HeartIcon, PauseFillIcon, PlayFillIcon, RadioIcon, ShuffleIcon } from "../components/icons";
+import { HeartIcon, PauseFillIcon, PlayFillIcon, ShuffleIcon } from "../components/icons";
 
 export default function HomePage() {
   const t = useT();
@@ -24,7 +24,6 @@ export default function HomePage() {
   const player = usePlayer();
   const [pending, setPending] = useState<Track[]>([]);
   const [recent, setRecent] = useState<Track[]>([]);
-  const [radioMsg, setRadioMsg] = useState("");
   const [shuffleMsg, setShuffleMsg] = useState("");
   const [loadError, setLoadError] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -46,20 +45,6 @@ export default function HomePage() {
     api.downloads().then((jobs) => setActiveDownloads(jobs.filter((j) => j.status === "queued" || j.status === "downloading").length)).catch(() => {});
   }, []);
 
-  async function startRadio() {
-    // Unlock the element inside the tap: the playList() below runs after an
-    // await, which iOS no longer counts as part of the gesture.
-    player.prime();
-    setRadioMsg("");
-    try {
-      const ts = await api.radio(30, []);
-      if (ts.length === 0) setRadioMsg(t("home.radioEmpty"));
-      else player.playList(ts, 0);
-    } catch (e) {
-      setRadioMsg(errorMessage(e, "home.radioUnavailable"));
-    }
-  }
-
   async function shuffleAll() {
     setShuffleMsg("");
     try {
@@ -78,15 +63,14 @@ export default function HomePage() {
       {user?.role === "admin" && <UpdateBanner />}
       {user?.role === "admin" && loaded && recent.length > 0 && <StarNotice />}
       {loaded && recent.length === 0 && pending.length === 0 && <EmptyLibrary />}
-      {/* One row of equal quick-play buttons. */}
+      {/* Two quick-play buttons. */}
       <div className="quick-actions">
-        <button className="secondary quick" onClick={shuffleFavs.go}><HeartIcon /><span>{t("home.shuffleFavorites")}</span></button>
+        {/* The main action, in green: a heart alone read as "go to my favorites", so it is 🔀 + ♥. */}
+        <button className="secondary quick quick-main" onClick={shuffleFavs.go}><span className="quick-icons"><ShuffleIcon size={20} /><HeartIcon size={18} filled /></span><span>{t("home.shuffleFavorites")}</span></button>
         <button className="secondary quick" onClick={shuffleAll} title={t("home.shuffleHint")}><ShuffleIcon size={20} /><span>{t("home.shuffle")}</span></button>
-        <button className="secondary quick" onClick={startRadio} title={t("home.radioHint")}><RadioIcon /><span>{t("home.radio")}</span></button>
       </div>
       {shuffleFavs.msg && <p className="error small">{shuffleFavs.msg}</p>}
       {shuffleMsg && <p className="error small">{shuffleMsg}</p>}
-      {radioMsg && <p className="muted">{radioMsg}</p>}
       {player.current && (
         <section className="resume">
           <div className="ellipsis">
