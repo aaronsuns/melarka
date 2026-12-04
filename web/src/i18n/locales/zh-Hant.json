@@ -583,5 +583,6 @@
   "empty.member": "還沒有歌曲。請聯絡執行這個 Melarka 的人，請他把音樂加入音樂庫。",
   "star.text": "Melarka 免費開源。如果它對你有用，在 GitHub 點個星，能幫更多家庭找到它。",
   "star.link": "到 GitHub 點星",
-  "star.dismiss": "不用了"
+  "star.dismiss": "不用了",
+  "nav.meUpdate": "有新版本可升級", "settings.adminUpdate": "有新版"
 }

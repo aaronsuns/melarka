@@ -591,5 +591,6 @@
   "empty.member": "Det finns inga låtar än. Be den som driver den här Melarka att lägga till musik i biblioteket.",
   "star.text": "Melarka är gratis och öppen källkod. Om den är till nytta hjälper en stjärna på GitHub andra familjer att hitta den.",
   "star.link": "Stjärnmärk på GitHub",
-  "star.dismiss": "Nej tack"
+  "star.dismiss": "Nej tack",
+  "nav.meUpdate": "En ny version finns", "settings.adminUpdate": "Ny version"
 }

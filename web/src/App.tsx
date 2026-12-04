@@ -15,6 +15,7 @@ import { PlayerProvider } from "./player/PlayerProvider";
 import { SleepTimerProvider } from "./player/SleepTimerProvider";
 import { PrefsProvider, usePrefs } from "./prefs/PrefsProvider";
 import { useT } from "./i18n/i18n";
+import { useUpdateAvailable } from "./components/useUpdateAvailable";
 import type { User } from "./api/types";
 import HomePage from "./pages/HomePage";
 import SearchPage from "./pages/SearchPage";
@@ -57,6 +58,9 @@ function Shell() {
   const channelsOn = useChannelsEnabled() && youtubeOn; // 频道 and 视频 are built on YouTube
   const unplayed = useUnplayed(channelsOn);
   const { prefs } = usePrefs();
+  const { user } = useAuth();
+  // An admin whose Melarka is behind gets a dot on 我的, which leads to 管理 (where the banner explains how to upgrade).
+  const updateAvailable = useUpdateAvailable(user?.role === "admin") !== null;
   return (
     <div className="shell" data-large={prefs.large_mode === true ? "true" : undefined}>
       <main className="content"><Outlet /></main>
@@ -80,7 +84,16 @@ function Shell() {
           </NavLink>
         )}
         {channelsOn && <NavLink to="/video"><VideoIcon /><span className="tab-label">{t("nav.video")}</span></NavLink>}
-        <NavLink to="/settings"><PersonIcon /><span className="tab-label">{t("nav.me")}</span></NavLink>
+        <NavLink to="/settings" aria-describedby={updateAvailable ? "me-update" : undefined}>
+          <PersonIcon />
+          <span className="tab-label">{t("nav.me")}</span>
+          {updateAvailable && (
+            <>
+              <span className="tab-dot" aria-hidden="true" />
+              <span id="me-update" hidden>{t("nav.meUpdate")}</span>
+            </>
+          )}
+        </NavLink>
       </nav>
     </div>
   );

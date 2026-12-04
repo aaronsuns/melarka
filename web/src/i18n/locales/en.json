@@ -591,5 +591,6 @@
   "empty.member": "There are no songs yet. Ask the person who runs this Melarka to add music to its library.",
   "star.text": "Melarka is free and open source. If it is useful to you, a star on GitHub helps other families find it.",
   "star.link": "Star on GitHub",
-  "star.dismiss": "No thanks"
+  "star.dismiss": "No thanks",
+  "nav.meUpdate": "A new version is available", "settings.adminUpdate": "New version"
 }

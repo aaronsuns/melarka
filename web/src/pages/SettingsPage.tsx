@@ -8,6 +8,7 @@ import { usePrefs } from "../prefs/PrefsProvider";
 import { hasNative, nativePlatform, nativePost } from "../native/bridge";
 import { OfflineSettings } from "./OfflineSettings";
 import { AccountsCard } from "./AccountsCard";
+import { useUpdateAvailable } from "../components/useUpdateAvailable";
 import { getServerDefault, LANGUAGE_NAMES, LOCALES, useT, type Locale } from "../i18n/i18n";
 
 const isIOSSafari =
@@ -17,6 +18,7 @@ const isIOSSafari =
 
 export default function SettingsPage() {
   const { user, logout } = useAuth();
+  const updateAvailable = useUpdateAvailable(user?.role === "admin") !== null;
   const p = usePlayer();
   const { prefs, save } = usePrefs();
   const t = useT();
@@ -159,7 +161,7 @@ export default function SettingsPage() {
         <OfflineSettings />
       )}
       <nav className="settings-group settings-links">
-        {user?.role === "admin" && <Link to="/admin" className="settings-link">{t("settings.admin")}</Link>}
+        {user?.role === "admin" && <Link to="/admin" className="settings-link">{t("settings.admin")}{updateAvailable && <span className="update-pill">{t("settings.adminUpdate")}</span>}</Link>}
         <Link to="/change-password" className="settings-link">{t("settings.changePassword")}</Link>
         <Link to="/downloads" className="settings-link">{t("settings.myDownloads")}</Link>
       </nav>

@@ -10,6 +10,7 @@ import AllDownloadsPage from "./AllDownloadsPage";
 import TrashPage from "./TrashPage";
 import LibrariesPage from "./LibrariesPage";
 import SystemPage from "./SystemPage";
+import SettingsPage from "../SettingsPage";
 import type { DownloadJob, Library, ScanStatus, Track, TrashItem } from "../../api/types";
 
 const track = (id: number, title: string, extra: Partial<Track> = {}): Track => ({
@@ -618,4 +619,21 @@ test("no update banner when nothing is newer or the check is off", async () => {
   renderWithApp(<SystemPage />, { role: "admin", path: "/admin/system", routes: newerRoutes(false) });
   expect(await screen.findByText("当前版本：2026.01.01")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "更新说明" })).not.toBeInTheDocument();
+});
+
+test("an admin behind the latest release sees a 有新版 pill on 管理 in Settings until the version is dismissed", async () => {
+  localStorage.removeItem("lark.updateDismissed");
+  renderWithApp(<SettingsPage />, { role: "admin", path: "/settings", routes: newerRoutes(true) });
+  expect(await screen.findByText("有新版")).toBeInTheDocument();
+  localStorage.setItem("lark.updateDismissed", "0.3.0");
+  window.dispatchEvent(new Event("lark:update-dismissed"));
+  await waitFor(() => expect(screen.queryByText("有新版")).not.toBeInTheDocument());
+  localStorage.removeItem("lark.updateDismissed");
+});
+
+test("no 有新版 pill when nothing is newer", async () => {
+  localStorage.removeItem("lark.updateDismissed");
+  renderWithApp(<SettingsPage />, { role: "admin", path: "/settings", routes: newerRoutes(false) });
+  expect(await screen.findByRole("link", { name: "管理" })).toBeInTheDocument();
+  expect(screen.queryByText("有新版")).not.toBeInTheDocument();
 });

@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+### Added
+
+- **Admins see "a new version is out" from any page.** When the daily check finds a newer release, the 我的 tab
+  gets a dot and 管理 in Settings a "new version" pill, until you dismiss the banner for that version. Before, the
+  notice was only on Home and Admin → System.
+
 ## [0.2.30] - 2026-12-04
 
 ### Added
