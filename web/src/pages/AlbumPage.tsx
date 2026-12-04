@@ -4,6 +4,7 @@ import { api, ApiError } from "../api/client";
 import type { Album, Track } from "../api/types";
 import { Cover, coverUrl } from "../components/Cover";
 import { TrackList } from "../components/TrackList";
+import { errorMessage } from "../i18n/errors";
 import { useT } from "../i18n/i18n";
 import { usePlayer } from "../player/PlayerProvider";
 
@@ -23,6 +24,8 @@ export default function AlbumPage() {
   const [album, setAlbum] = useState<Album | null>(null);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [error, setError] = useState("");
+  const [favBusy, setFavBusy] = useState(false);
+  const [favError, setFavError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -47,6 +50,26 @@ export default function AlbumPage() {
   if (error) return <p className="muted">{error}</p>;
   if (!album) return <p className="muted">{t("common.loading")}</p>;
   const playable = tracks.filter((track) => !track.broken);
+  // One button for the whole album: add what is not a favorite yet, or, once
+  // everything is, take it all out again. Each track goes through the same
+  // call as its own heart, so the offline cache follows.
+  const allFavorite = playable.length > 0 && playable.every((track) => track.favorite);
+  async function favoriteAll() {
+    if (favBusy) return;
+    setFavBusy(true);
+    setFavError("");
+    const on = !allFavorite;
+    try {
+      for (const track of playable.filter((x) => x.favorite !== on)) {
+        await api.setFavorite(track.id, on);
+        setTracks((ts) => ts.map((x) => (x.id === track.id ? { ...x, favorite: on } : x)));
+      }
+    } catch (e) {
+      setFavError(errorMessage(e, "common.actionFailed"));
+    } finally {
+      setFavBusy(false);
+    }
+  }
   return (
     <>
       <header className="hero">
@@ -60,7 +83,11 @@ export default function AlbumPage() {
       <div className="actions">
         <button className="primary" disabled={!playable.length} onClick={() => player.playList(playable, 0)}>{t("album.playAll")}</button>
         <button className="secondary" disabled={!playable.length} onClick={() => player.playList(shuffled(playable), 0)}>{t("album.shuffle")}</button>
+        <button className="secondary" disabled={!playable.length || favBusy} onClick={() => void favoriteAll()}>
+          {allFavorite ? t("album.unfavoriteAll") : t("album.favoriteAll")}
+        </button>
       </div>
+      {favError && <p className="error small">{favError}</p>}
       <TrackList tracks={tracks} showAlbum={false} onRemoved={(tid) => setTracks((ts) => ts.filter((t) => t.id !== tid))}
         onChange={(t) => setTracks((ts) => ts.map((x) => (x.id === t.id ? t : x)))} />
     </>

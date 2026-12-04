@@ -67,6 +67,7 @@
   "library.empty": "Ditt bibliotek är tomt", "library.noAlbums": "Inga album än", "library.noArtists": "Inga artister än",
 
   "album.notFound": "Albumet hittades inte", "album.playAll": "Spela alla", "album.shuffle": "Blanda",
+  "album.favoriteAll": "Lägg till alla i favoriter", "album.unfavoriteAll": "Ta bort alla från favoriter",
 
   "artist.notFound": "Artisten hittades inte", "artist.playAll": "Spela alla",
   "artist.noPlayable": "Inga spelbara låtar", "artist.playFailed": "Uppspelningen misslyckades",

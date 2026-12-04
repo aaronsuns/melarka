@@ -74,6 +74,42 @@ test("album page plays all in order", async () => {
   expect(screen.getByRole("link", { name: "邓丽君" })).toHaveAttribute("href", "/artists/4");
 });
 
+// The album's own button favorites every track that is not one yet (one call each,
+// like a heart), then offers to take them all out again.
+test("album page favorites every track, then un-favorites them all", async () => {
+  const put = vi.fn(() => ({ status: 204, body: undefined }));
+  const del = vi.fn(() => ({ status: 204, body: undefined }));
+  renderWithApp(<Routes><Route path="/albums/:id" element={<AlbumPage />} /></Routes>, {
+    path: "/albums/3",
+    routes: {
+      "GET /api/v1/albums/3": () => ({ body: { album, tracks: [tr(1, { favorite: true }), tr(2), tr(7, { broken: true })] } }),
+      "PUT /api/v1/favorites/2": put,
+      "DELETE /api/v1/favorites/1": del,
+      "DELETE /api/v1/favorites/2": del,
+    },
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "全部加入收藏" }));
+  expect(await screen.findByRole("button", { name: "全部取消收藏" })).toBeInTheDocument();
+  expect(put).toHaveBeenCalledTimes(1); // track 1 already was one, track 7 is broken
+  await userEvent.click(screen.getByRole("button", { name: "全部取消收藏" }));
+  expect(await screen.findByRole("button", { name: "全部加入收藏" })).toBeInTheDocument();
+  expect(del).toHaveBeenCalledTimes(2);
+});
+
+test("album page says so when favoriting fails and keeps what was done", async () => {
+  renderWithApp(<Routes><Route path="/albums/:id" element={<AlbumPage />} /></Routes>, {
+    path: "/albums/3",
+    routes: {
+      "GET /api/v1/albums/3": () => ({ body: { album, tracks: [tr(1), tr(2)] } }),
+      "PUT /api/v1/favorites/1": () => ({ status: 204, body: undefined }),
+      "PUT /api/v1/favorites/2": () => ({ status: 500, body: { error: "boom" } }),
+    },
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "全部加入收藏" }));
+  expect(await screen.findByText("boom")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "全部加入收藏" })).toBeEnabled(); // not everything is a favorite yet
+});
+
 test("artist page play-all loads that artist's tracks", async () => {
   const { audio } = renderWithApp(<Routes><Route path="/artists/:id" element={<ArtistPage />} /></Routes>, {
     path: "/artists/4",

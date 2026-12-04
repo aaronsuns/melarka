@@ -67,6 +67,7 @@
   "library.empty": "Your library is empty", "library.noAlbums": "No albums yet", "library.noArtists": "No artists yet",
 
   "album.notFound": "Album not found", "album.playAll": "Play all", "album.shuffle": "Shuffle",
+  "album.favoriteAll": "Add all to favorites", "album.unfavoriteAll": "Remove all from favorites",
 
   "artist.notFound": "Artist not found", "artist.playAll": "Play all",
   "artist.noPlayable": "No playable songs", "artist.playFailed": "Playback failed",

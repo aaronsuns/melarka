@@ -67,6 +67,7 @@
   "library.empty": "音乐库是空的", "library.noAlbums": "还没有专辑", "library.noArtists": "还没有歌手",
 
   "album.notFound": "专辑不存在", "album.playAll": "播放全部", "album.shuffle": "随机播放",
+  "album.favoriteAll": "全部加入收藏", "album.unfavoriteAll": "全部取消收藏",
 
   "artist.notFound": "歌手不存在", "artist.playAll": "播放全部",
   "artist.noPlayable": "没有可播放的歌曲", "artist.playFailed": "播放失败",
