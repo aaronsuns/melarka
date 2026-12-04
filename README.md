@@ -4,6 +4,7 @@ Website: **<https://melarka.zexa.se>** (a short tour, screenshots and the one-co
 
 [![Melarka on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/melarka/about/?utm_source=badge&utm_medium=referral)
 [![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
+<a href="https://www.saashub.com/melarka-zexa-se?utm_source=badge&utm_campaign=badge&utm_content=melarka-zexa-se&badge_variant=color&badge_kind=approved"><img src="https://cdn-b.saashub.com/img/badges/approved-color.png?v=1" alt="Melarka on SaaSHub" width="150"></a>
 
 Free, with no ads. If Melarka is useful to you, a ⭐ star on GitHub (top right) helps other families find it.
 
