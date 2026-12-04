@@ -1,6 +1,6 @@
 # Channel episodes offline on iPhone: design
 
-Status: proposed 2026-12-05. Nothing is built yet.
+Status: phase 1 built 2026-12-05 (the cache and its downloads, no way to start one from the web yet); phases 2 to 4 follow.
 
 ## Why
 
@@ -30,7 +30,8 @@ the value. Position is saved with the existing episode position API.
 
 ### Native storage: `EpisodeCache` (new, beside `CacheStore`)
 
-- Its own folder (excluded from iCloud backup, like the favorites cache) and its own small index file:
+- Its own folder in **Application Support** (`lark-episodes/<server>/<user>`), not in Caches: iOS may purge Caches
+  at any time, and these files were asked for. Excluded from iCloud backup. Its own small index file:
   per episode the id, title, channel, duration, thumbnail file, bytes, state (`downloading` | `ready`),
   downloaded-at, last position, played.
 - Its own size cap, default 2 GB (about 60 MB per hour of audio), chosen in the native settings next to the
@@ -73,8 +74,11 @@ line shows the space used by downloaded episodes. All strings in the four locale
 
 ## Phases
 
-1. `EpisodeCache` and its downloads, with unit tests (`Tests/EpisodeCacheTests.swift`, using the fakes in
-   `Tests/Fakes.swift`).
+1. **Done.** `EpisodeCache` (`Sources/Cache/EpisodeCache.swift`) and its downloader
+   (`EpisodeDownloader.swift`: events instead of `async`, so a download the system finished while the app was
+   dead is picked up at the next launch), wired per user in `AppServices` with a background `URLSession` and
+   the app delegate hook; tests in `EpisodeCacheTests` and `EpisodeWiringTests`. The cap is a setting
+   (`lark.episodeCapGB`) with no screen yet.
 2. Bridge messages both ways, tests in `WebMessageTests` and the web's bridge tests.
 3. Engine playback from the file, offline screen section.
 4. Web buttons, settings line, translations, docs, changelog.

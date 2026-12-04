@@ -31,6 +31,13 @@ import CryptoKit
     /// The per-user offline cache under `cacheRoot/<userId>`; nil when a test injected its own `cache`.
     private let userCache: UserCache?
     private let cacheRoot: URL
+    /// Downloaded 频道 episodes: the signed-in user's `EpisodeCache` (in Application Support, not Caches: iOS may
+    /// purge Caches, and these files were asked for). Nil while signed out, and in tests that inject no downloader.
+    private(set) var episodeCache: EpisodeCache?
+    private let episodeDownloader: EpisodeDownloading?
+    /// The API client `episodeCache` was built for: a new client (another server) needs a new cache.
+    private var episodeAPI: AnyObject?
+    private let episodeRoot: URL
     private let network: SwitchableNetworkStatus
     private var syncTask: Task<Void, Never>?
     /// Bumped when a sync is dropped (another user, sign-out), so its late end touches nothing.
@@ -45,6 +52,8 @@ import CryptoKit
     static let activationSyncInterval: TimeInterval = 3600
     /// Settings stores the cap here, in GB (`SettingsModel.capChoices`).
     static let cacheCapKey = "lark.cacheCapGB"
+    /// The cap for downloaded episodes, in GB.
+    static let episodeCapKey = "lark.episodeCapGB"
     /// The Stay Offline switch, kept until the user turns it off.
     static let stayOfflineKey = "lark.stayOffline"
     /// The web's last `setPrefs`, so a cold start (the car) streams at the chosen quality, shows car lyrics and
@@ -85,6 +94,8 @@ import CryptoKit
          cache: CacheProviding? = nil,          // nil: the per-user CacheStore under `cacheRoot`
          network: NetworkStatus? = nil,         // nil: NWPathMonitor
          cacheRoot: URL? = nil,                 // nil: Library/Caches/lark
+         episodeDownloader: EpisodeDownloading? = nil,   // nil: the background session in the app, none in tests
+         episodeRoot: URL? = nil,               // nil: Application Support/lark-episodes
          systemIntegration: Bool = false) {
         self.defaults = defaults
         self.systemIntegration = systemIntegration
@@ -98,6 +109,8 @@ import CryptoKit
         self.userCache = userCache
         self.cache = cache ?? userCache!
         self.cacheRoot = cacheRoot ?? CacheStore.defaultRoot()
+        self.episodeDownloader = episodeDownloader ?? (userCache != nil ? BackgroundEpisodeDownloader() : nil)
+        self.episodeRoot = episodeRoot ?? Self.defaultEpisodeRoot()
         let network = SwitchableNetworkStatus(network ?? PathNetworkStatus(), stayOffline: defaults.bool(forKey: Self.stayOfflineKey))
         self.network = network
         stayOffline = network.stayOffline
@@ -288,6 +301,28 @@ import CryptoKit
         cacheStore?.capBytes = Int64(gb) << 30
     }
 
+    /// The cap for downloaded episodes in GB: the saved choice, else 2.
+    var episodeCapGB: Int {
+        let gb = defaults.integer(forKey: Self.episodeCapKey)
+        return SettingsModel.capChoices.contains(gb) ? gb : SettingsModel.defaultCapGB
+    }
+
+    /// Saves the cap (`lark.episodeCapGB`) and applies it. Nothing is evicted: a lower cap only refuses new downloads.
+    func setEpisodeCap(gb: Int) {
+        guard SettingsModel.capChoices.contains(gb) else { return }
+        defaults.set(gb, forKey: Self.episodeCapKey)
+        episodeCache?.capBytes = Int64(gb) << 30
+    }
+
+    /// The system woke the app for the episode downloads' background session: it is told when everything that
+    /// finished meanwhile has been reported.
+    func episodeDownloadsWoke(identifier: String, completion: @escaping () -> Void) {
+        guard let d = episodeDownloader as? BackgroundEpisodeDownloader, identifier == BackgroundEpisodeDownloader.sessionID else {
+            return completion()
+        }
+        d.setSystemCompletion(completion)
+    }
+
     private var savedPrefs: NativePrefs? {
         guard let quality = defaults.string(forKey: Self.prefsQualityKey) else { return nil }
         return NativePrefs(quality: quality, carLyrics: defaults.object(forKey: Self.prefsCarLyricsKey) as? Bool ?? true,
@@ -421,6 +456,7 @@ import CryptoKit
     /// nothing while signed out or before a server is set. A store is kept while its user and API stay the same.
     /// Only the current server's folder is kept: other servers' folders, and the pre-server `<userId>` ones, go.
     private func updateCache() {
+        updateEpisodeCache()
         guard let userCache else { return }
         guard let serverURL else {
             if userCache.store != nil { dropSync() }
@@ -438,6 +474,34 @@ import CryptoKit
         dropSync()
         userCache.set(CacheStore(root: root, api: api, network: network, capBytes: Int64(cacheCapGB) << 30,
                                  now: { [weak self] in self?.now() ?? Date() }))
+    }
+
+    nonisolated static func defaultEpisodeRoot() -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("lark-episodes", isDirectory: true)
+    }
+
+    /// Points the episode downloads at the signed-in user's `EpisodeCache` (`episodeRoot/<server-key>/<userId>`), or
+    /// at nothing while signed out. Another user or server stops the running downloads; the files stay where they are.
+    private func updateEpisodeCache() {
+        guard let downloader = episodeDownloader else { return }
+        guard let serverURL, let user = queueStore.user, let api = api(session: session) else {
+            episodeCache?.close(); episodeCache = nil
+            return
+        }
+        let root = episodeRoot.appendingPathComponent(Self.serverKey(serverURL), isDirectory: true).appendingPathComponent(String(user), isDirectory: true)
+        if let c = episodeCache, c.root == root, episodeAPI === api { return }
+        episodeCache?.close()
+        episodeAPI = api
+        episodeCache = EpisodeCache(root: root, downloader: downloader, capBytes: Int64(episodeCapGB) << 30,
+                                    now: { [weak self] in self?.now() ?? Date() },
+                                    makeRequest: { [weak api] id in
+            // The request carries the token now: a background session cannot ask for one later.
+            guard let api, let token = api.token else { return nil }
+            let item = Item(kind: .episode, id: id, title: "", artist: "", album: "", durationMs: 0, meta: .null)
+            var r = URLRequest(url: api.streamURL(item, quality: ""), timeoutInterval: 60)
+            r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            return r
+        })
     }
 
     private func pruneOtherServers(keeping dir: URL) {
