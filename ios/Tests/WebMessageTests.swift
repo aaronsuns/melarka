@@ -18,6 +18,32 @@ final class WebMessageTests: XCTestCase {
         XCTAssertNil(q.positionMs)
     }
 
+    func testDecodesTheOfflineEpisodeMessages() throws {
+        let ep: [String: Any] = ["video_id": "aaaaaaaaaaa", "title": "一期节目", "channel_title": "某频道", "duration_s": 1800]
+        XCTAssertEqual(try WebMessage.decode(["type": "offlineEpisode", "id": "aaaaaaaaaaa", "on": true, "meta": ep]),
+                       .offlineEpisode(id: "aaaaaaaaaaa", on: true, meta: .object(["video_id": .string("aaaaaaaaaaa"), "title": .string("一期节目"),
+                                                                                   "channel_title": .string("某频道"), "duration_s": .int(1800)])))
+        XCTAssertEqual(try WebMessage.decode(["type": "offlineEpisode", "id": "aaaaaaaaaaa", "on": false]),
+                       .offlineEpisode(id: "aaaaaaaaaaa", on: false, meta: .null), "a removal needs no meta")
+        XCTAssertEqual(try WebMessage.decode(["type": "offlineEpisodes"]), .offlineEpisodes)
+        XCTAssertThrowsError(try WebMessage.decode(["type": "offlineEpisode", "on": true]), "no id")
+        XCTAssertThrowsError(try WebMessage.decode(["type": "offlineEpisode", "id": "aaaaaaaaaaa"]), "no on")
+    }
+
+    func testTheOfflineEpisodeEventsHaveTheWireFieldsTheWebReads() throws {
+        func json(_ e: NativeEvent) throws -> [String: Any] { try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(e)) as? [String: Any]) }
+        let list = try json(.offlineEpisodes(items: [.init(id: "aaaaaaaaaaa", state: "downloading", pct: 40, bytes: 123)], usedBytes: 9, capBytes: 2 << 30))
+        XCTAssertEqual(list["type"] as? String, "offlineEpisodes")
+        XCTAssertEqual(list["usedBytes"] as? Int, 9)
+        XCTAssertEqual(list["capBytes"] as? Int, 2 << 30)
+        let item = try XCTUnwrap((list["items"] as? [[String: Any]])?.first)
+        XCTAssertEqual(item["id"] as? String, "aaaaaaaaaaa"); XCTAssertEqual(item["state"] as? String, "downloading")
+        XCTAssertEqual(item["pct"] as? Int, 40); XCTAssertEqual(item["bytes"] as? Int, 123)
+        let refused = try json(.offlineEpisodeRefused(id: "aaaaaaaaaaa", reason: "full"))
+        XCTAssertEqual(refused["type"] as? String, "offlineEpisodeRefused")
+        XCTAssertEqual(refused["id"] as? String, "aaaaaaaaaaa"); XCTAssertEqual(refused["reason"] as? String, "full")
+    }
+
     func testUnknownTypeThrows() { XCTAssertThrowsError(try WebMessage.decode(["type": "rm -rf"])) }
 
     func testAuthCarriesNoToken() throws {

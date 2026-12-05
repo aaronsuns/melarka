@@ -1,6 +1,6 @@
 # Channel episodes offline on iPhone: design
 
-Status: phase 1 built 2026-12-05 (the cache and its downloads, no way to start one from the web yet); phases 2 to 4 follow.
+Status: phases 1 and 2 built 2026-12-05 (the cache, its downloads and the bridge; the web has no button yet); phases 3 and 4 follow.
 
 ## Why
 
@@ -48,8 +48,15 @@ Web to native (new messages in `WebMessage.swift`; the field names are binding f
   metadata from the web's own `Episode` object, sent in the same message as `meta`, like queue items.
 - `offlineEpisodes {}`: ask for the state list (also answered on `hello`).
 
-Native to web: `offlineEpisodes {items: [{id, state, pct, bytes}]}`, pushed when it changes (progress at most
-twice a second), so the web shows a progress ring, a ✓ and 删除 without polling.
+Native to web: `offlineEpisodes {items: [{id, state, pct, bytes}], usedBytes, capBytes}`, pushed on `hello`, on
+request and whenever it changes (progress at most twice a second), so the web shows a progress ring, a ✓ and
+删除 without polling. `state` is `downloading`, `ready` or `failed`; `usedBytes` counts finished episodes only.
+When native does not start a download it sends `offlineEpisodeRefused {id, reason}`, `reason` being `full`,
+`noSpace`, `signedOut`, `badID` or `failed`.
+
+On the web, `native/offlineEpisodes.ts` keeps the last list in one store (`useOfflineEpisodes`) and asks for it
+when first used. `supported` turns true only once the app has answered, so Android and older iPhone apps,
+which never send the list, show no download button.
 
 ### Playback
 
@@ -79,7 +86,9 @@ line shows the space used by downloaded episodes. All strings in the four locale
    dead is picked up at the next launch), wired per user in `AppServices` with a background `URLSession` and
    the app delegate hook; tests in `EpisodeCacheTests` and `EpisodeWiringTests`. The cap is a setting
    (`lark.episodeCapGB`) with no screen yet.
-2. Bridge messages both ways, tests in `WebMessageTests` and the web's bridge tests.
+2. **Done.** Bridge messages both ways (`WebMessage`, `NativeEvent`, handled in `AppServices`; web types in
+   `native/bridge.ts`, store in `native/offlineEpisodes.ts`), tests in `WebMessageTests`, `EpisodeWiringTests`
+   and `offlineEpisodes.test.tsx`.
 3. Engine playback from the file, offline screen section.
 4. Web buttons, settings line, translations, docs, changelog.
 

@@ -70,4 +70,66 @@ import XCTest
         s.episodeDownloadsWoke(identifier: "some.other.session") { called = true }
         XCTAssertTrue(called, "an unknown session is answered at once")
     }
+
+    // MARK: Messages from the web
+
+    func offline(_ s: AppServices, _ id: String, on: Bool, title: String = "一期节目", duration: Int = 1800) {
+        s.handle(.offlineEpisode(id: id, on: on, meta: .object(["video_id": .string(id), "title": .string(title),
+                                                               "channel_title": .string("某频道"), "duration_s": .int(duration)])))
+    }
+
+    func testTheWebAsksForADownloadAndNativeReportsTheList() throws {
+        let (s, _) = try makeServices()
+        var events: [NativeEvent] = []
+        s.eventSink = { events.append($0) }
+        offline(s, "aaaaaaaaaaa", on: true)
+        XCTAssertEqual(dl.started.map(\.id), ["aaaaaaaaaaa"])
+        let e = try XCTUnwrap(s.episodeCache?.entry("aaaaaaaaaaa"))
+        XCTAssertEqual(e.title, "一期节目"); XCTAssertEqual(e.channel, "某频道"); XCTAssertEqual(e.durationS, 1800)
+        XCTAssertEqual(e.meta["video_id"], .string("aaaaaaaaaaa"), "the web's own object is kept for the web")
+        guard case .offlineEpisodes(let items, _, let cap)? = events.last else { return XCTFail("no list sent: \(events)") }
+        XCTAssertEqual(items, [.init(id: "aaaaaaaaaaa", state: "downloading", pct: 0, bytes: 0)])
+        XCTAssertEqual(cap, 2 << 30)
+    }
+
+    func testHelloAndARequestSendTheList() throws {
+        let (s, _) = try makeServices()
+        var events: [NativeEvent] = []
+        s.eventSink = { events.append($0) }
+        s.handle(.offlineEpisodes)
+        s.handle(.hello(onOpen: "none"))
+        XCTAssertEqual(events.filter { if case .offlineEpisodes = $0 { return true }; return false }.count, 2)
+    }
+
+    func testARefusedDownloadSaysWhy() throws {
+        let (s, _) = try makeServices()
+        var events: [NativeEvent] = []
+        s.eventSink = { events.append($0) }
+        s.setEpisodeCap(gb: 1)
+        offline(s, "aaaaaaaaaaa", on: true, duration: 10 * 3600)    // about 720 MB: fits 1 GB
+        offline(s, "bbbbbbbbbbb", on: true, duration: 10 * 3600)    // together over it
+        XCTAssertEqual(dl.started.map(\.id), ["aaaaaaaaaaa"])
+        XCTAssertTrue(events.contains(.offlineEpisodeRefused(id: "bbbbbbbbbbb", reason: "full")))
+        s.handle(.offlineEpisode(id: "x", on: true, meta: .null))
+        XCTAssertTrue(events.contains(.offlineEpisodeRefused(id: "x", reason: "badID")))
+    }
+
+    func testRemovingStopsAndDrops() throws {
+        let (s, _) = try makeServices()
+        offline(s, "aaaaaaaaaaa", on: true)
+        offline(s, "aaaaaaaaaaa", on: false)
+        XCTAssertEqual(dl.cancelled, ["aaaaaaaaaaa"])
+        XCTAssertNil(s.episodeCache?.entry("aaaaaaaaaaa"))
+    }
+
+    func testSignedOutRefusesAndSendsAnEmptyList() throws {
+        let (s, _) = try makeServices(token: nil)
+        var events: [NativeEvent] = []
+        s.eventSink = { events.append($0) }
+        offline(s, "aaaaaaaaaaa", on: true)
+        XCTAssertEqual(events, [.offlineEpisodeRefused(id: "aaaaaaaaaaa", reason: "signedOut")])
+        s.sendOfflineEpisodes()
+        guard case .offlineEpisodes(let items, _, _)? = events.last else { return XCTFail() }
+        XCTAssertTrue(items.isEmpty)
+    }
 }

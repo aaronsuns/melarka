@@ -47,14 +47,21 @@ struct StateEvent: Encodable, Equatable {
 ///   the buttons; `sleepRemainingMs`: a number or null, never absent, so the web knows the app runs the timer)
 /// - `{type:"queue", kind, items, index, source}`
 /// - `{type:"flushed", id}`, `{type:"authRequired"}`, `{type:"notice", text}`
+/// - `{type:"offlineEpisodes", items:[{id, state, pct, bytes}], usedBytes, capBytes}`: the 频道 episodes on the phone
+///   or on their way (`state`: "downloading" | "ready" | "failed"); sent on `hello`, on a request and at every change.
+///   A web that never receives it knows the app cannot keep episodes.
+/// - `{type:"offlineEpisodeRefused", id, reason}`: a download was not started (`reason`: "full" | "noSpace" |
+///   "signedOut" | "badID")
 enum NativeEvent: Encodable, Equatable {
     case state(StateEvent)
     case queue(kind: Item.Kind, items: [Item], index: Int, source: QueueSource)
     case flushed(id: String)
     case authRequired
     case notice(String)      // e.g. PlayerEngine.offlineNotice, in the phone's language
+    case offlineEpisodes(items: [EpisodeCache.Info], usedBytes: Int64, capBytes: Int64)
+    case offlineEpisodeRefused(id: String, reason: String)
 
-    private enum CodingKeys: String, CodingKey { case type, kind, items, index, source, id, text }
+    private enum CodingKeys: String, CodingKey { case type, kind, items, index, source, id, text, usedBytes, capBytes, reason }
 
     func encode(to encoder: Encoder) throws {
         if case .state(let s) = self { return try s.encode(to: encoder) }
@@ -70,6 +77,11 @@ enum NativeEvent: Encodable, Equatable {
             try c.encode("authRequired", forKey: .type)
         case .notice(let text):
             try c.encode("notice", forKey: .type); try c.encode(text, forKey: .text)
+        case .offlineEpisodes(let items, let used, let cap):
+            try c.encode("offlineEpisodes", forKey: .type); try c.encode(items, forKey: .items)
+            try c.encode(used, forKey: .usedBytes); try c.encode(cap, forKey: .capBytes)
+        case .offlineEpisodeRefused(let id, let reason):
+            try c.encode("offlineEpisodeRefused", forKey: .type); try c.encode(id, forKey: .id); try c.encode(reason, forKey: .reason)
         }
     }
 

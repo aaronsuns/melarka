@@ -17,6 +17,13 @@
 // a number or null. An app without the timer sends no such key: the web then
 // hides the timer. `setPrefs.loudness` turns the per-track loudness gain on or
 // off (an older app ignores it).
+//
+// Downloaded 频道 episodes (the iPhone app; native/offlineEpisodes.ts): the web
+// posts `offlineEpisode {id, on, meta?}` (keep on the phone / remove) and
+// `offlineEpisodes` (send the list now). Native sends `offlineEpisodes {items,
+// usedBytes, capBytes}` on hello, on request and at every change, and
+// `offlineEpisodeRefused {id, reason}` when it did not start one. An app that
+// never sends the list cannot keep episodes: the web shows no button.
 import type { Episode, OnOpen, Quality, Track } from "../api/types";
 import type { RepeatMode } from "../player/modes";
 import type { QueueState } from "../player/queue";
@@ -56,7 +63,9 @@ export type ToNative =
   | { type: "setModes"; shuffle: boolean; repeat: RepeatMode }
   | { type: "sleepTimer"; minutes: number }
   | { type: "sleepTimer"; endOfTrack: true }
-  | { type: "sleepTimer"; cancel: true };
+  | { type: "sleepTimer"; cancel: true }
+  | { type: "offlineEpisode"; id: string; on: boolean; meta?: Omit<Episode, "description"> }
+  | { type: "offlineEpisodes" };
 
 export interface NativeState {
   type: "state";
@@ -75,12 +84,25 @@ export interface NativeState {
   sleepRemainingMs?: number | null;
 }
 
+/** One downloaded (or downloading, or failed) episode, as native reports it. */
+export interface OfflineEpisodeInfo {
+  id: string;
+  state: "downloading" | "ready" | "failed";
+  pct: number; // 0–100
+  bytes: number;
+}
+
+/** Why native did not start a download. */
+export type OfflineRefusal = "full" | "noSpace" | "signedOut" | "badID" | "failed";
+
 export type FromNative =
   | NativeState
   | { type: "queue"; kind: ItemKind; items: NativeItem[]; index: number; source: QueueSource }
   | { type: "flushed"; id: string }
   | { type: "authRequired" }
-  | { type: "notice"; text: string };
+  | { type: "notice"; text: string }
+  | { type: "offlineEpisodes"; items: OfflineEpisodeInfo[]; usedBytes: number; capBytes: number }
+  | { type: "offlineEpisodeRefused"; id: string; reason: OfflineRefusal };
 
 interface LarkNative {
   version: number;

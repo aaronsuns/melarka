@@ -239,7 +239,8 @@ import os
 
     // MARK: - Web messages
 
-    /// Routes a bridge message. `auth`, `openSettings` and `favoriteChanged` belong to `AppServices`.
+    /// Routes a bridge message. `auth`, `openSettings`, `favoriteChanged` and the offline episodes' messages belong
+    /// to `AppServices`.
     func handle(_ m: WebMessage) {
         switch m {
         case .hello(let onOpen): hello(onOpen)
@@ -258,7 +259,7 @@ import os
         case .pauseForWeb: pause()
         case .flushEvents(let id): flushEvents(id)
         case .lyricsChanged(let id): if lyricsID == id { requestLyrics(id) }
-        case .auth, .favoriteChanged, .openSettings: break
+        case .auth, .favoriteChanged, .openSettings, .offlineEpisode, .offlineEpisodes: break
         }
     }
 

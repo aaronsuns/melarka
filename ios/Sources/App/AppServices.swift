@@ -365,6 +365,13 @@ import CryptoKit
         case .favoriteChanged(let trackId, let on):
             userCache?.store?.markFavorite(trackId, on)
             syncFavorites()
+        case .hello:
+            sendOfflineEpisodes()
+            engine?.handle(message)
+        case .offlineEpisodes:
+            sendOfflineEpisodes()
+        case .offlineEpisode(let id, let on, let meta):
+            handleOfflineEpisode(id: id, on: on, meta: meta)
         case .setPrefs(let p):
             defaults.set(p.quality, forKey: Self.prefsQualityKey)
             defaults.set(p.carLyrics, forKey: Self.prefsCarLyricsKey)
@@ -372,6 +379,29 @@ import CryptoKit
             engine?.handle(message)
         default:
             engine?.handle(message)
+        }
+    }
+
+    // MARK: - Downloaded episodes (the web's 下载到手机)
+
+    /// The list of episodes on the phone, for the page. Without a signed-in user it is empty.
+    func sendOfflineEpisodes() {
+        send(.offlineEpisodes(items: episodeCache?.infos() ?? [], usedBytes: episodeCache?.readyBytes ?? 0,
+                              capBytes: episodeCache?.capBytes ?? Int64(episodeCapGB) << 30))
+    }
+
+    private func handleOfflineEpisode(id: String, on: Bool, meta: JSONValue) {
+        guard let cache = episodeCache else { return send(.offlineEpisodeRefused(id: id, reason: EpisodeCacheError.signedOut.rawValue)) }
+        guard on else { return cache.remove(id) }
+        func int(_ v: JSONValue?) -> Int {
+            switch v { case .int(let i)?: return i; case .double(let d)?: return d.isFinite ? Int(d) : 0; default: return 0 }
+        }
+        func str(_ v: JSONValue?) -> String { if case .string(let s)? = v { return s }; return "" }
+        do {
+            try cache.download(id: id, title: str(meta["title"]), channel: str(meta["channel_title"]),
+                               durationS: int(meta["duration_s"]), meta: meta)
+        } catch {
+            send(.offlineEpisodeRefused(id: id, reason: (error as? EpisodeCacheError)?.rawValue ?? "failed"))
         }
     }
 
@@ -502,6 +532,8 @@ import CryptoKit
             r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             return r
         })
+        episodeCache?.observe { [weak self] in self?.sendOfflineEpisodes() }
+        sendOfflineEpisodes()
     }
 
     private func pruneOtherServers(keeping dir: URL) {

@@ -2,7 +2,7 @@ import Foundation
 import os
 
 /// Why a download was not started.
-enum EpisodeCacheError: Error, Equatable {
+enum EpisodeCacheError: String, Error, Equatable {
     case badID            // not a YouTube video id
     case full             // it would go over the cap
     case noSpace          // the phone has too little free space
@@ -41,7 +41,7 @@ enum EpisodeCacheError: Error, Equatable {
     }
 
     /// What the web is told about one episode.
-    struct Info: Equatable {
+    struct Info: Equatable, Encodable {
         var id: String
         var state: String               // "downloading" | "ready" | "failed"
         var pct: Int                    // 0...100

@@ -22,6 +22,8 @@ enum SleepRequest: Equatable { case minutes(Int), endOfTrack, cancel }
 /// - `lyricsChanged {trackId}`: the server now has other lyrics or another offset for the track (saved already)
 /// - `setModes {shuffle, repeat}` (`repeat`: "off" | "all" | "one"; music only)
 /// - `sleepTimer {minutes}` | `sleepTimer {endOfTrack: true}` | `sleepTimer {cancel: true}` (music and episodes)
+/// - `offlineEpisode {id, on, meta?}`: keep the 频道 episode `id` on the phone (`on: true`; `meta` is the web's own
+///   Episode object) or remove it (`false`); `offlineEpisodes`: send the list of downloaded episodes now
 /// Unknown fields are ignored. `auth` never carries the token: native reads it from the HttpOnly cookie.
 enum WebMessage: Equatable {
     case hello(onOpen: String)                    // web mounted; native answers with queue+state for both kinds
@@ -38,6 +40,8 @@ enum WebMessage: Equatable {
     case openSettings
     case setModes(shuffle: Bool, repeatMode: RepeatMode)
     case sleepTimer(SleepRequest)
+    case offlineEpisode(id: String, on: Bool, meta: JSONValue)
+    case offlineEpisodes
 
     /// The longest sleep timer taken (a day): anything longer is a malformed message.
     static let maxSleepMinutes = 24 * 60
@@ -56,7 +60,7 @@ enum WebMessage: Equatable {
 
         private enum Keys: String, CodingKey {
             case type, onOpen, kind, items, index, positionMs, play, source, ms, rate, quality, carLyrics
-            case signedIn, userId, trackId, on, id, shuffle, loudness, minutes, endOfTrack, cancel
+            case signedIn, userId, trackId, on, id, shuffle, loudness, minutes, endOfTrack, cancel, meta
             case repeatMode = "repeat"
         }
 
@@ -109,6 +113,10 @@ enum WebMessage: Equatable {
                 } else {
                     throw DecodingError.dataCorruptedError(forKey: .minutes, in: c, debugDescription: "bad sleep timer")
                 }
+            case "offlineEpisode":
+                message = .offlineEpisode(id: try c.decode(String.self, forKey: .id), on: try c.decode(Bool.self, forKey: .on),
+                                          meta: try c.decodeIfPresent(JSONValue.self, forKey: .meta) ?? .null)
+            case "offlineEpisodes": message = .offlineEpisodes
             default:
                 throw DecodingError.dataCorruptedError(forKey: .type, in: c, debugDescription: "unknown message type")
             }
