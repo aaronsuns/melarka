@@ -594,5 +594,16 @@
   "recs.refreshingProgress": "{done} of {total} of your songs read.",
   "recs.refreshingQueued": "Waiting for its turn.",
   "recs.muteSeed": "Stop recommending from this song",
-  "recs.muteFailed": "Couldn't change that"
+  "recs.muteFailed": "Couldn't change that",
+  "phone.download": "Download to iPhone",
+  "phone.downloading": "Downloading to iPhone… {pct}%",
+  "phone.cancel": "Cancel download to iPhone",
+  "phone.ready": "On this iPhone",
+  "phone.remove": "Remove from iPhone",
+  "phone.failed": "Download to iPhone failed: try again",
+  "phone.refused.full": "Episodes on this iPhone have reached the {cap} limit. Raise it in the iPhone app settings, or remove played episodes.",
+  "phone.refused.noSpace": "Not enough storage left on this iPhone.",
+  "phone.refused.signedOut": "Sign in again to download to iPhone.",
+  "phone.refused.failed": "Couldn't download to iPhone.",
+  "settings.phoneEpisodes": "Episodes on this iPhone: {used} of {cap}"
 }

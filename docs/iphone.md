@@ -116,12 +116,31 @@ there; it signs you out of the old one.
 - **Server**: the address in use, and changing it.
 - **Offline cache**: how much is used, the size limit, **sync favorites now**, and clearing it.
   Favorites are cached automatically on Wi-Fi.
+- **Downloaded episodes**: how much they use, their own size limit (2 GB by default), and deleting
+  the ones you have played. See [Downloaded episodes](#downloaded-episodes).
 - **Stay Offline**: for a flight. The app stops trying to reach the server (even on airplane Wi-Fi
   without internet) and plays from the offline cache until you turn it off. Also in the offline
   player and on the "can't connect" screen.
 - **Car autoplay**: a step-by-step guide to starting playback when the car connects, and a test
   button.
 - **About**: the app version.
+
+### Downloaded episodes
+
+For a flight, put channel episodes on the phone: tap **Download to iPhone** (下载到手机) on an episode, or the
+phone icon on its row in a channel list. It is offered once the episode's audio is on the server. The
+download continues in the background, even if you close the app; a ring shows its progress, a ✓ when it is
+on the phone.
+
+A downloaded episode plays from the phone, online or not, and starts where you left off. Where you stop
+listening offline is sent to the server when the network is back, so the browser and other devices
+continue from there. With no network, the offline player (**Stay Offline**, or the "can't connect" screen)
+lists them under **Downloaded Episodes**: tap one to play it, swipe it to delete it.
+
+Episodes have their own space, separate from the favorites cache, so neither ever pushes out the other.
+When the limit is reached, a new download is refused with a message instead of deleting anything: raise
+the limit or delete played episodes in the app settings. The copy on the phone stays even after the
+server deletes the episode (`keep_days`).
 
 ### CarPlay
 

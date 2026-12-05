@@ -138,6 +138,14 @@ export const DownloadIcon = ({ size }: { size?: number }) => (
     <path d="M12 4v11M7 10.5l5 5 5-5M5.5 19.5h13" />
   </Svg>
 );
+/** A phone with ⬇ (下载到手机), or with ✓ once the episode is on it. */
+export const PhoneIcon = ({ size, done = false }: { size?: number; done?: boolean }) => (
+  <Svg size={size}>
+    <rect x="6.5" y="2.8" width="11" height="18.4" rx="2.4" />
+    {done ? <path d="M9.3 12.2l2 2 3.6-3.8" /> : <path d="M12 7.5v6.5M9.4 11.6 12 14.2l2.6-2.6" />}
+    <path d="M10.8 18.2h2.4" />
+  </Svg>
+);
 export const CloseIcon = ({ size = 16 }: { size?: number }) => (
   <Svg size={size}>
     <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />

@@ -5,8 +5,10 @@ import type { EpisodeOrder } from "../../channels/episodeQueue";
 import { useEpisodes } from "../../channels/EpisodesProvider";
 import { Cover } from "../../components/Cover";
 import { PlayIcon, ShuffleIcon } from "../../components/icons";
+import { PhoneDownloadButton, phoneRefusalText } from "../../components/PhoneDownloadButton";
 import { duration, formatDate } from "../../format";
 import { useT } from "../../i18n/i18n";
+import { useOfflineEpisodes } from "../../native/offlineEpisodes";
 
 /** The status line of an episode that can't be played yet ("" when it can). */
 export function episodeStatus(ep: Episode, t: ReturnType<typeof useT>): string {
@@ -58,11 +60,13 @@ export function PlayAll({ items, order = "newest" }: { items: Episode[]; order?:
 export function EpisodeList({ items, extra, queueFrom, order = "newest" }: { items: Episode[]; extra?: (ep: Episode) => ReactNode; queueFrom?: Episode[]; order?: Exclude<EpisodeOrder, "shuffle"> }) {
   const t = useT();
   const eps = useEpisodes();
+  const phone = useOfflineEpisodes();
   const playable = playableOf(queueFrom ?? items);
   return (
     <ul className="rows episodes">
       {items.map((ep) => {
         const status = episodeStatus(ep, t);
+        const refusal = phoneRefusalText(phone, ep.video_id, t);
         const pct = ep.duration_s > 0 && ep.position_s > 0 && !ep.played ? Math.min(100, (ep.position_s / ep.duration_s) * 100) : 0;
         return (
           <li key={ep.video_id} className="row episode-row">
@@ -79,11 +83,13 @@ export function EpisodeList({ items, extra, queueFrom, order = "newest" }: { ite
                   {ep.played && ` · ${t("episodes.played")}`}
                 </span>
                 {status && <span className="ellipsis muted small">{status}</span>}
+                {refusal && <span className="error small" role="alert">{refusal}</span>}
                 {pct > 0 && <span className="episode-progress"><span style={{ width: `${pct}%` }} /></span>}
               </span>
             </Link>
             <span className="job-actions">
               {extra?.(ep)}
+              <PhoneDownloadButton ep={ep} compact />
               {!status && (
                 <button className="icon" data-no-music-prime="" aria-label={t("episodes.listen")} onClick={() => eps.playList(playable, playable.findIndex((e) => e.video_id === ep.video_id), { order })}>▶</button>
               )}

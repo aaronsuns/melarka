@@ -191,4 +191,33 @@ import XCTest
         s.openOfflinePlayer()
         XCTAssertEqual(s.offlinePlayer?.downloaded.map(\.id), ["aaaaaaaaaaa"])
     }
+
+    // MARK: Settings
+
+    func testSettingsShowTheSpaceSetTheCapAndDeletePlayed() throws {
+        let (s, defaults) = try makeServices()
+        offline(s, "aaaaaaaaaaa", on: true); try dl.finish("aaaaaaaaaaa", bytes: 2048)
+        offline(s, "bbbbbbbbbbb", on: true); try dl.finish("bbbbbbbbbbb", bytes: 1024)
+        let cache = try XCTUnwrap(s.episodeCache)
+        cache.setPosition("aaaaaaaaaaa", positionS: 0, played: true)
+        let model = SettingsModel(services: s)
+        XCTAssertEqual(model.episodeUsedBytes, 3072)
+        XCTAssertEqual(model.playedEpisodes, 1)
+        XCTAssertTrue(model.episodeUsageText.contains("2 GB"))
+        model.setEpisodeCap(10)
+        XCTAssertEqual(defaults.integer(forKey: AppServices.episodeCapKey), 10)
+        XCTAssertEqual(cache.capBytes, 10 << 30)
+        XCTAssertEqual(model.episodeCapGB, 10)
+        model.removePlayedEpisodes()
+        XCTAssertEqual(cache.readyItems().map(\.id), ["bbbbbbbbbbb"])
+        XCTAssertEqual(model.episodeUsedBytes, 1024)
+        XCTAssertEqual(model.playedEpisodes, 0)
+        XCTAssertNotNil(model.message)
+    }
+
+    func testTheSettingsStringsAreTranslated() {
+        for (en, hans) in [("Episode Limit", "节目上限"), ("Delete Played Episodes", "删除已听完的节目")] {
+            XCTAssertEqual(localized(en, "zh-Hans"), hans, en)
+        }
+    }
 }

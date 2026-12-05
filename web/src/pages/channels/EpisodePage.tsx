@@ -4,6 +4,7 @@ import { api, episodeStreamUrl } from "../../api/client";
 import type { Episode } from "../../api/types";
 import { EPISODE_RATES, resumeAt, useEpisodes } from "../../channels/EpisodesProvider";
 import { Cover } from "../../components/Cover";
+import { PhoneDownloadButton } from "../../components/PhoneDownloadButton";
 import { PreviewButton } from "../../components/PreviewButton";
 import { duration, formatDate } from "../../format";
 import { errorMessage } from "../../i18n/errors";
@@ -229,6 +230,7 @@ export default function EpisodePage() {
           <button className="secondary" onClick={() => listen(video.current && !video.current.ended ? video.current.currentTime : 0)}>{t("episodes.continueAsAudio")}</button>
         )}
       </div>
+      <PhoneDownloadButton ep={cur} />
       <div className="segmented" role="group" aria-label={t("episodes.speed")}>
         {EPISODE_RATES.map((r) => (
           <button

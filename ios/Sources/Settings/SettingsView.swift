@@ -34,6 +34,18 @@ struct SettingsView: View {
                 } footer: {
                     Text("Favorites are cached automatically on Wi‑Fi and play without a network.")
                 }
+                Section {
+                    LabeledContent("Space", value: model.episodeUsageText)
+                    Picker("Episode Limit", selection: Binding(get: { model.episodeCapGB }, set: { model.setEpisodeCap($0) })) {
+                        ForEach(SettingsModel.capChoices, id: \.self) { Text(verbatim: "\($0) GB").tag($0) }
+                    }
+                    Button("Delete Played Episodes", role: .destructive) { model.removePlayedEpisodes() }
+                        .disabled(model.playedEpisodes == 0)
+                } header: {
+                    Text("Downloaded Episodes")
+                } footer: {
+                    Text("Episodes you download to iPhone from Channels play without a network. A lower limit deletes nothing; it only stops new downloads.")
+                }
                 Section { StayOfflineToggle(isOn: services.stayOfflineBinding) }
                 Section("Car Autoplay") {
                     NavigationLink("How to Set Up") { ShortcutsGuideView() }

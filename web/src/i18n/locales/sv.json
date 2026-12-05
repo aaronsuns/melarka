@@ -594,5 +594,16 @@
   "recs.refreshingProgress": "{done} av {total} av dina låtar lästa.",
   "recs.refreshingQueued": "Väntar på sin tur.",
   "recs.muteSeed": "Sluta rekommendera utifrån den här låten",
-  "recs.muteFailed": "Kunde inte ändra det"
+  "recs.muteFailed": "Kunde inte ändra det",
+  "phone.download": "Ladda ner till iPhone",
+  "phone.downloading": "Laddar ner till iPhone… {pct} %",
+  "phone.cancel": "Avbryt nedladdningen till iPhone",
+  "phone.ready": "På den här iPhonen",
+  "phone.remove": "Ta bort från iPhone",
+  "phone.failed": "Nedladdningen till iPhone misslyckades: försök igen",
+  "phone.refused.full": "Avsnitten på iPhonen har nått gränsen {cap}. Höj den i iPhone-appens inställningar eller ta bort spelade avsnitt.",
+  "phone.refused.noSpace": "Det finns inte tillräckligt med lagring kvar på iPhonen.",
+  "phone.refused.signedOut": "Logga in igen för att ladda ner till iPhone.",
+  "phone.refused.failed": "Kunde inte ladda ner till iPhone.",
+  "settings.phoneEpisodes": "Avsnitt på iPhonen: {used} av {cap}"
 }

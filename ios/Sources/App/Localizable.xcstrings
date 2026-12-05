@@ -530,6 +530,29 @@
         }
       }
     },
+    "Delete Played Episodes" : {
+      "comment" : "Settings: delete downloaded episodes listened to the end",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Played Episodes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除已听完的节目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除已聽完的節目"
+          }
+        }
+      }
+    },
     "Delete from iPhone" : {
       "comment" : "Offline player: swipe action on a downloaded episode",
       "localizations" : {
@@ -549,6 +572,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從 iPhone 刪除"
+          }
+        }
+      }
+    },
+    "Deleted %lld played episodes" : {
+      "comment" : "Settings: after deleting played episodes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted %lld played episodes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除 %lld 个听完的节目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除 %lld 個聽完的節目"
           }
         }
       }
@@ -622,6 +668,29 @@
         }
       }
     },
+    "Episode Limit" : {
+      "comment" : "Settings: the cap for downloaded episodes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episode Limit"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "节目上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "節目上限"
+          }
+        }
+      }
+    },
     "Episode can't play: playing music instead" : {
       "comment" : "Player notice",
       "localizations" : {
@@ -641,6 +710,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "節目無法播放：改為播放音樂"
+          }
+        }
+      }
+    },
+    "Episodes you download to iPhone from Channels play without a network. A lower limit deletes nothing; it only stops new downloads." : {
+      "comment" : "Settings: footer of downloaded episodes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episodes you download to iPhone from Channels play without a network. A lower limit deletes nothing; it only stops new downloads."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在频道里“下载到手机”的节目无需网络即可播放。调低上限不会删除节目，只是不再下载新的。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在頻道裡「下載到手機」的節目無需網路即可播放。調低上限不會刪除節目，只是不再下載新的。"
           }
         }
       }
@@ -1768,6 +1860,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在登出…"
+          }
+        }
+      }
+    },
+    "Space" : {
+      "comment" : "Settings: space used by downloaded episodes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空間"
           }
         }
       }

@@ -27,6 +27,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ### Added
 
+- **Channel episodes on the iPhone for a flight.** In the iPhone app, every episode whose audio is on the
+  server has **下载到手机** (on the episode page and on each row of a channel list). The audio downloads in the
+  background, even with the app closed, and plays with no network, from where you left off. Positions heard
+  offline reach the server when the network is back. The offline player lists **下载的节目** (tap to resume,
+  swipe to delete) with ⏪15 / 30⏩ for episodes, and the car's play resumes a downloaded episode offline.
+  Episodes have their own space limit on the phone (2 GB by default, in **iPhone app settings**, next to
+  **delete played episodes**); a full phone says so instead of deleting anything. **Me → Settings** shows the
+  space used. The copy on the phone stays when the server deletes the episode. Not in the browser or the
+  Android app.
+
 - **For you learns from what you dismiss and what you download.** 不感兴趣 now remembers the video's channel:
   a channel whose picks you keep dismissing is suggested less (each dismissal in the last 180 days counts),
   and a channel you have downloaded songs from is suggested more. The list is also spread out: at most 3 picks

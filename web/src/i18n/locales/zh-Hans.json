@@ -586,5 +586,16 @@
   "recs.refreshingProgress": "已读完你的 {done}/{total} 首歌。",
   "recs.refreshingQueued": "正在排队，马上开始。",
   "recs.muteSeed": "别再根据这首歌推荐",
-  "recs.muteFailed": "操作失败"
+  "recs.muteFailed": "操作失败",
+  "phone.download": "下载到手机",
+  "phone.downloading": "正在下载到手机… {pct}%",
+  "phone.cancel": "取消下载到手机",
+  "phone.ready": "已下载到手机",
+  "phone.remove": "从手机删除",
+  "phone.failed": "下载到手机失败，再试一次",
+  "phone.refused.full": "手机上的节目已达上限 {cap}。可在 iPhone App 设置里调大上限，或删除已听完的节目。",
+  "phone.refused.noSpace": "iPhone 存储空间不足。",
+  "phone.refused.signedOut": "请重新登录后再下载到手机。",
+  "phone.refused.failed": "无法下载到手机。",
+  "settings.phoneEpisodes": "手机上的节目：已用 {used}，上限 {cap}"
 }

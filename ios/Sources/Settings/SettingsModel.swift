@@ -10,12 +10,17 @@ import Foundation
     private let services: AppServices
     @Published private(set) var capGB: Int
     @Published private(set) var usedBytes: Int64 = 0
+    /// Downloaded 频道 episodes: their own cap (`AppServices.episodeCapGB`) and the space the finished ones use.
+    @Published private(set) var episodeCapGB: Int
+    @Published private(set) var episodeUsedBytes: Int64 = 0
+    @Published private(set) var playedEpisodes = 0
     /// A one-line answer to the last button (sync started, the test could not run).
     @Published var message: String?
 
     init(services: AppServices) {
         self.services = services
         capGB = services.cacheCapGB
+        episodeCapGB = services.episodeCapGB
         refresh()
     }
 
@@ -31,6 +36,16 @@ import Foundation
         return String(localized: "Used \(used) / limit \(cap)")
     }
 
+    var episodesAvailable: Bool { services.episodeCache != nil }
+
+    /// "Used 300 MB / limit 2 GB" for downloaded episodes; signed out, only the cap.
+    var episodeUsageText: String {
+        let cap = "\(episodeCapGB) GB"
+        guard episodesAvailable else { return String(localized: "Not signed in · limit \(cap)") }
+        let used = ByteCountFormatter.string(fromByteCount: episodeUsedBytes, countStyle: .binary)
+        return String(localized: "Used \(used) / limit \(cap)")
+    }
+
     /// "0.1.0 (42)": the version and the build.
     static var versionText: String {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -40,6 +55,22 @@ import Foundation
     func refresh() {
         usedBytes = services.cacheStore?.usedBytes ?? 0
         capGB = services.cacheCapGB
+        episodeUsedBytes = services.episodeCache?.readyBytes ?? 0
+        episodeCapGB = services.episodeCapGB
+        playedEpisodes = services.episodeCache?.readyItems().filter { $0.meta["played"] == .bool(true) }.count ?? 0
+    }
+
+    /// One of `capChoices`. A lower cap removes nothing: it only refuses new downloads.
+    func setEpisodeCap(_ gb: Int) {
+        services.setEpisodeCap(gb: gb)
+        refresh()
+    }
+
+    /// Deletes the downloaded episodes listened to the end.
+    func removePlayedEpisodes() {
+        let n = services.episodeCache?.removePlayed() ?? 0
+        refresh()
+        message = String(localized: "Deleted \(n) played episodes")
     }
 
     /// One of `capChoices`; anything else is ignored. Saved, and applied to the cache at once (it evicts).

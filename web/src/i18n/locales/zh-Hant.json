@@ -586,5 +586,16 @@
   "recs.refreshingProgress": "已讀完你的 {done}/{total} 首歌。",
   "recs.refreshingQueued": "正在排隊，馬上開始。",
   "recs.muteSeed": "別再根據這首歌推薦",
-  "recs.muteFailed": "操作失敗"
+  "recs.muteFailed": "操作失敗",
+  "phone.download": "下載到手機",
+  "phone.downloading": "正在下載到手機… {pct}%",
+  "phone.cancel": "取消下載到手機",
+  "phone.ready": "已下載到手機",
+  "phone.remove": "從手機刪除",
+  "phone.failed": "下載到手機失敗，再試一次",
+  "phone.refused.full": "手機上的節目已達上限 {cap}。可在 iPhone App 設定裡調大上限，或刪除已聽完的節目。",
+  "phone.refused.noSpace": "iPhone 儲存空間不足。",
+  "phone.refused.signedOut": "請重新登入後再下載到手機。",
+  "phone.refused.failed": "無法下載到手機。",
+  "settings.phoneEpisodes": "手機上的節目：已用 {used}，上限 {cap}"
 }

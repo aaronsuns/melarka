@@ -163,6 +163,8 @@ recommendations.
   unkept episodes go first. Episodes of a channel nobody follows any more go at the next hourly
   sweep, except kept ones.
 - Episodes play in their own queue and resume where you left off on any device, at 1× to 2×.
+- In the [iPhone app](iphone.md#downloaded-episodes), **Download to iPhone** keeps an episode's audio on the
+  phone for listening with no network. Nothing to configure on the server.
 - **For you** on the Channels tab (推荐) lists channels that the YouTube Mixes of your channels' newest episodes
   lead to most often. It refreshes nightly and on **Refresh** (at most 50 Mix reads per day for
   manual refreshes).

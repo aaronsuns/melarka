@@ -6,6 +6,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { usePlayer } from "../player/PlayerProvider";
 import { usePrefs } from "../prefs/PrefsProvider";
 import { hasNative, nativePlatform, nativePost } from "../native/bridge";
+import { useOfflineEpisodes } from "../native/offlineEpisodes";
+import { formatSize } from "../format";
 import { OfflineSettings } from "./OfflineSettings";
 import { AccountsCard } from "./AccountsCard";
 import { useUpdateAvailable } from "../components/useUpdateAvailable";
@@ -31,6 +33,7 @@ export default function SettingsPage() {
   // web's offline cache and the Home Screen tip.
   const [native] = useState(hasNative);
   const platform = nativePlatform();
+  const phone = useOfflineEpisodes();
   const nativeLabelKey = platform === "ios" ? "settings.nativeAppIos" : platform === "android" ? "settings.nativeAppAndroid" : "settings.nativeApp";
   // The iPhone app's settings have Shortcuts too; an old iPhone build (no platform) gets the neutral hint.
   const nativeHintKey = platform === "ios" ? "settings.nativeAppHintIos" : "settings.nativeAppHint";
@@ -156,6 +159,9 @@ export default function SettingsPage() {
             {t(nativeLabelKey)}
           </button>
           <span id={nativeHint} className="small">{t(nativeHintKey)}</span>
+          {phone.supported && (
+            <span className="small">{t("settings.phoneEpisodes", { used: formatSize(phone.usedBytes), cap: formatSize(phone.capBytes) })}</span>
+          )}
         </div>
       ) : (
         <OfflineSettings />

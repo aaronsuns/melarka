@@ -1,6 +1,6 @@
 # Channel episodes offline on iPhone: design
 
-Status: phases 1 to 3 built 2026-12-05 (the cache, its downloads, the bridge, playback and the offline screen; the web has no button yet); phase 4 follows.
+Status: built 2026-12-05, all four phases. What remains is trying it on a phone in flight mode.
 
 ## Why
 
@@ -81,9 +81,14 @@ shuffle or repeat). With no cached favorites but downloaded episodes, the 无法
 
 ### Web UI
 
-Only when `hasNative()` and the platform is iOS: on the episode page and on each episode row of a channel,
-a **下载到手机** button that turns into a progress ring, then **已下载** with a remove action. A Settings
-line shows the space used by downloaded episodes. All strings in the four locales.
+Only in an app that has sent its list (`useOfflineEpisodes().supported`), and only for an episode whose audio
+is on the server: `components/PhoneDownloadButton.tsx`. On each episode row (`EpisodeList`) a round phone
+icon that turns into a progress ring (a tap cancels), then a phone with ✓; a refusal is said in the row. On
+the episode page, buttons with words: **下载到手机**, the progress with **取消**, then **已下载到手机** with
+**从手机删除**. Settings shows "手机上的节目：已用 X，上限 Y" under the iPhone app settings link. All strings in
+the four locales.
+
+The cap is chosen in the native settings (**下载的节目**: space, **节目上限** 1/2/5/10 GB, **删除已听完的节目**).
 
 ## Phases
 
@@ -98,7 +103,8 @@ line shows the space used by downloaded episodes. All strings in the four locale
 3. **Done.** `PlayerEngine.episodeFile` (plays and preloads the file, resumes it offline), the owed positions
    (`EpisodeCache.setPosition/markSent/unsentProgress`), the offline screen's section and episode transport;
    tests in `EpisodeOfflinePlaybackTests` (engine and offline player), `EpisodeCacheTests`, `EpisodeWiringTests`.
-4. Web buttons, settings line, translations, docs, changelog.
+4. **Done.** Web buttons and the settings line (`phoneDownload.test.tsx`), the native settings section
+   (`EpisodeWiringTests`), translations, docs (`iphone.md`, `configuration.md`) and the changelog.
 
 The iOS unit tests run in CI (`ios` job). What CI cannot show is the real behaviour on a phone: background
 downloads, a flight-mode run and the lock screen. Aaron checks those on the device through Xcode (the test
