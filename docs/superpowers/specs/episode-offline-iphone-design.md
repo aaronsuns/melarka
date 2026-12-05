@@ -1,6 +1,6 @@
 # Channel episodes offline on iPhone: design
 
-Status: phases 1 and 2 built 2026-12-05 (the cache, its downloads and the bridge; the web has no button yet); phases 3 and 4 follow.
+Status: phases 1 to 3 built 2026-12-05 (the cache, its downloads, the bridge, playback and the offline screen; the web has no button yet); phase 4 follows.
 
 ## Why
 
@@ -64,14 +64,20 @@ which never send the list, show no download button.
   item, exactly as it does for tracks (`cache.localURL(trackID:)`), and plays the file. The queue, the
   position saving, the speed (1x to 2x), the sleep timer and the lock screen keep working: they do not care
   where the bytes come from.
-- Position and "played" are kept in the index while offline and sent to the server when the network is
-  back (the same flush as play events).
+- Every saved position (15 s, pause, switch, the end) also goes into the index, marked owed until the server
+  has taken that position (`markSent`). Owed positions are sent when the network comes back and when the
+  cache opens (`AppServices.flushEpisodeProgress`); a failure leaves them owed.
+- A download starts from the web's position (`position_s` in its `meta`), so it resumes where the web left it.
+- Offline, the car's play resumes a downloaded episode; an episode that is not on the phone gives music, as before.
 
 ### The offline player screen
 
-`OfflinePlayerView` ("Stay Offline", also what the app shows when the server cannot be reached) gets an
-**Episodes** section under the favorites: downloaded episodes, newest first, with the resume position and
-a remove button. With no network and no cached favorites the screen is no longer empty.
+`OfflinePlayerView` ("Stay Offline", also what the app shows when the server cannot be reached) gets a
+**下载的节目** section above the favorites: downloaded episodes, newest first, with the channel and the time left
+(or 已播完). A tap plays the list from that episode where it was left; a swipe deletes it from the phone. The
+now-playing card shows whichever kind last started playing; for an episode its buttons are ⏪15 ▶/⏸ 30⏩ (no
+shuffle or repeat). With no cached favorites but downloaded episodes, the 无法连接服务器 screen offers a
+**下载的节目** button that opens the offline player.
 
 ### Web UI
 
@@ -89,7 +95,9 @@ line shows the space used by downloaded episodes. All strings in the four locale
 2. **Done.** Bridge messages both ways (`WebMessage`, `NativeEvent`, handled in `AppServices`; web types in
    `native/bridge.ts`, store in `native/offlineEpisodes.ts`), tests in `WebMessageTests`, `EpisodeWiringTests`
    and `offlineEpisodes.test.tsx`.
-3. Engine playback from the file, offline screen section.
+3. **Done.** `PlayerEngine.episodeFile` (plays and preloads the file, resumes it offline), the owed positions
+   (`EpisodeCache.setPosition/markSent/unsentProgress`), the offline screen's section and episode transport;
+   tests in `EpisodeOfflinePlaybackTests` (engine and offline player), `EpisodeCacheTests`, `EpisodeWiringTests`.
 4. Web buttons, settings line, translations, docs, changelog.
 
 The iOS unit tests run in CI (`ios` job). What CI cannot show is the real behaviour on a phone: background

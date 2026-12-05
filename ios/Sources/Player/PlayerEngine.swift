@@ -131,6 +131,14 @@ import os
     /// The master volume the fade set last (1: no fade).
     private var fadeLevel: Float = 1
     var onEvent: ((NativeEvent) -> Void)?
+    /// A downloaded episode's file (`EpisodeCache.localURL`), played instead of the stream; nil: stream it.
+    var episodeFile: (String) -> URL? = { _ in nil }
+    /// An episode's position or end, as it is saved (before the server is told): the downloaded copy keeps it
+    /// so a flight's listening reaches the server later (`AppServices.flushEpisodeProgress`).
+    var episodeProgressSaved: ((_ id: String, _ positionS: Int, _ played: Bool) -> Void)?
+    /// The server took that position.
+    var episodeProgressSent: ((_ id: String, _ positionS: Int, _ played: Bool) -> Void)?
+
     /// The active kind changed (`RemoteCommands`: skip buttons for episodes).
     var onActiveChange: ((Item.Kind) -> Void)?
     /// Called synchronously right before sound starts (`AudioSessionController` activates the session there).
@@ -511,8 +519,9 @@ import os
     /// favorites. True when it started playback; false when only the server's favorites are left to try.
     /// The car's play command runs this inside its handler, so sound starts before iOS can suspend the app.
     func resumeFromDisk() -> Bool {
-        // Episodes always stream: with no network the car gets music (from the cache) instead of silence.
-        if active == .episode && network.isOnline && episodes.current != nil { play(); return true }
+        // An episode streams unless it is downloaded: with no network and no file the car gets music (from the
+        // cache) instead of silence.
+        if active == .episode, let cur = episodes.current, network.isOnline || isLocal(cur) { play(); return true }
         if music.current != nil {
             if let started = playLocalInsteadOfStream() { return started }
             if active == .track { play() } else { play(.track) }
@@ -1118,9 +1127,12 @@ import os
         failedAt[item.id].map { now().timeIntervalSince($0) < Self.failedTTL } ?? false
     }
 
-    private func isLocal(_ item: Item) -> Bool { item.trackID.flatMap(cache.localURL) != nil }
+    private func isLocal(_ item: Item) -> Bool {
+        item.kind == .episode ? episodeFile(item.id) != nil : item.trackID.flatMap(cache.localURL) != nil
+    }
 
     private func mediaSource(_ item: Item) -> MediaSource? {
+        if item.kind == .episode, let url = episodeFile(item.id) { return .file(url) }
         if let id = item.trackID, let url = cache.localURL(trackID: id) { return .file(url) }
         guard let token = api.token else { return nil }
         return .remote(api.streamURL(item, quality: prefs.quality), token: token)
@@ -1176,7 +1188,9 @@ import os
             return
         }
         let q = queue(k)
-        let usable = { [unowned self] (i: Item) in k == .episode || (!self.isFailed(i) && (self.network.isOnline || self.isLocal(i))) }
+        let usable = { [unowned self] (i: Item) in
+            k == .episode ? self.network.isOnline || self.isLocal(i) : !self.isFailed(i) && (self.network.isOnline || self.isLocal(i))
+        }
         var next = q.upcoming.first(where: usable)
         if k == .track && modes.repeatMode == .one {
             next = q.current
@@ -1257,9 +1271,12 @@ import os
             if emit { emitQueue(.episode) }
         }
         lastProgress = now()
-        tasks.run { [api] in
-            // A failure is not retried: the next save (15 s, pause, the end) carries a newer position anyway.
-            try? await api.episodeProgress(id, positionS: positionS, played: played)
+        episodeProgressSaved?(id, positionS, played)
+        tasks.run { [weak self, api] in
+            // A failure is not retried here: the next save (15 s, pause, the end) carries a newer position anyway,
+            // and a downloaded episode's last one is sent when the network is back.
+            guard (try? await api.episodeProgress(id, positionS: positionS, played: played)) != nil else { return }
+            self?.episodeProgressSent?(id, positionS, played)
         }
     }
 

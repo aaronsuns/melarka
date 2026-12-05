@@ -49,4 +49,13 @@ enum JSONValue: Codable, Equatable {
         if case .object(let o) = self { return o[key] }
         return nil
     }
+
+    /// An int or a fractional number as a `Double`; nil for anything else.
+    var number: Double? {
+        switch self {
+        case .int(let i): return Double(i)
+        case .double(let d): return d
+        default: return nil
+        }
+    }
 }

@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// 离线模式: the native player over the failed page, opened from 播放离线收藏. Now playing (cover, title, progress,
-/// transport, shuffle and repeat), the queue, and the cached favorites; every control goes to the engine through
+/// transport, shuffle and repeat; for an episode ⏪15 and 30⏩), the queue, the downloaded episodes and the cached
+/// favorites; every control goes to the engine through
 /// `OfflinePlayerModel`, so the lock screen and the car stay in step. 重试连接 loads the web page again; the app
 /// closes this screen once it has loaded, and the music plays on.
 struct OfflinePlayerView: View {
@@ -27,12 +28,21 @@ struct OfflinePlayerView: View {
                         Text("Up Next")
                     }
                 }
+                if !model.downloaded.isEmpty {
+                    Section {
+                        ForEach(model.downloaded) { item in
+                            EpisodeRow(model: model, item: item, isCurrent: model.showing == .episode && item.id == model.current?.id)
+                        }
+                    } header: {
+                        Text("Downloaded Episodes")
+                    }
+                }
                 Section {
                     if model.favorites.isEmpty {
                         Text("No favorites are cached on this iPhone yet.").foregroundStyle(.secondary)
                     }
                     ForEach(model.favorites) { item in
-                        SongRow(model: model, item: item, isCurrent: item.id == model.current?.id) { model.play(item) }
+                        SongRow(model: model, item: item, isCurrent: model.showing == .track && item.id == model.current?.id) { model.play(item) }
                     }
                 } header: {
                     Text("Offline Favorites")
@@ -124,7 +134,7 @@ private struct NowPlayingCard: View {
                         .accessibilityLabel(Text("Lyrics"))
                 }
                 progress
-                transport
+                if model.showing == .episode { episodeTransport } else { transport }
                 if let error = model.error, !model.playing {
                     Text(error).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
@@ -202,6 +212,26 @@ private struct NowPlayingCard: View {
             .accessibilityAddTraits(model.repeatMode == .off ? [] : .isSelected)
         }
         .buttonStyle(.borderless)                 // each button its own tap target inside the list row
+        .padding(.horizontal, 4)
+    }
+
+    /// An episode: ⏪15 ▶/⏸ 30⏩, no modes.
+    private var episodeTransport: some View {
+        HStack {
+            Spacer()
+            Button { model.skip(seconds: -15) } label: { Image(systemName: "gobackward.15").font(.title2) }
+                .accessibilityLabel(Text("Back 15 Seconds"))
+            Spacer()
+            Button { model.togglePlay() } label: {
+                Image(systemName: model.playing ? "pause.circle.fill" : "play.circle.fill").font(.system(size: 64))
+            }
+            .accessibilityLabel(model.playing ? Text("Pause") : Text("Play"))
+            Spacer()
+            Button { model.skip(seconds: 30) } label: { Image(systemName: "goforward.30").font(.title2) }
+                .accessibilityLabel(Text("Forward 30 Seconds"))
+            Spacer()
+        }
+        .buttonStyle(.borderless)
         .padding(.horizontal, 4)
     }
 
@@ -329,6 +359,43 @@ private struct SongRow: View {
         .accessibilityValue(isCurrent ? Text("Now Playing") : Text(verbatim: ""))
         .accessibilityHint(Text("Plays this song"))
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// A downloaded episode: title, channel and time left; a tap plays it from where it was left, a swipe deletes it.
+private struct EpisodeRow: View {
+    @ObservedObject var model: OfflinePlayerModel
+    let item: Item
+    let isCurrent: Bool
+    @ScaledMetric(relativeTo: .body) private var thumb: CGFloat = 44
+
+    var body: some View {
+        Button { model.playEpisode(item) } label: {
+            HStack(spacing: 12) {
+                Artwork(url: nil, seed: item.artist, title: item.artist)
+                    .frame(width: thumb, height: thumb)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title).font(.body).foregroundStyle(isCurrent ? Color.accentColor : Color.primary).lineLimit(2)
+                    Text(verbatim: item.artist.isEmpty ? OfflinePlayerModel.episodeNote(item)
+                                                       : "\(item.artist) · \(OfflinePlayerModel.episodeNote(item))")
+                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if isCurrent {
+                    Image(systemName: model.playing ? "speaker.wave.2.fill" : "speaker.fill").foregroundStyle(Color.accentColor)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .swipeActions {
+            Button(role: .destructive) { model.remove(episode: item) } label: { Label { Text("Delete from iPhone") } icon: { Image(systemName: "trash") } }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isCurrent ? Text("Now Playing") : Text(verbatim: ""))
+        .accessibilityHint(Text("Plays this episode"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text("Delete from iPhone")) { model.remove(episode: item) }
     }
 }
 

@@ -11,6 +11,8 @@ import XCTest
         StubURLProtocol.reset()
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("ep-wiring-\(UUID().uuidString)")
         dl = FakeEpisodeDownloader()
+        network = FakeNetwork()
+        backend = FakeBackend()
     }
 
     override func tearDown() async throws {
@@ -20,13 +22,16 @@ import XCTest
 
     var episodeRoot: URL { dir.appendingPathComponent("episodes") }
 
+    var network = FakeNetwork()
+    var backend = FakeBackend()
+
     func makeServices(user: Int = 5, token: String? = "T1") throws -> (AppServices, UserDefaults) {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "lark.tests.\(UUID().uuidString)"))
         let secrets = MemorySecretStore()
         if let token { secrets.set("token", token); secrets.set("userId", String(user)) }
         defaults.set(Self.server.absoluteString, forKey: AppServices.serverURLKey)
         let s = AppServices(defaults: defaults, secrets: secrets, session: stubSession(), dataDirectory: dir.appendingPathComponent("data"),
-                            backend: FakeBackend(), network: FakeNetwork(), cacheRoot: dir.appendingPathComponent("caches"),
+                            backend: backend, network: network, cacheRoot: dir.appendingPathComponent("caches"),
                             episodeDownloader: dl, episodeRoot: episodeRoot)
         return (s, defaults)
     }
@@ -131,5 +136,59 @@ import XCTest
         s.sendOfflineEpisodes()
         guard case .offlineEpisodes(let items, _, _)? = events.last else { return XCTFail() }
         XCTAssertTrue(items.isEmpty)
+    }
+
+    // MARK: Playing and positions
+
+    func testTheEnginePlaysADownloadedEpisodeFromThePhone() throws {
+        let (s, _) = try makeServices()
+        offline(s, "aaaaaaaaaaa", on: true)
+        try dl.finish("aaaaaaaaaaa")
+        network.isOnline = false
+        let engine = try XCTUnwrap(s.engine)
+        let item = try XCTUnwrap(s.episodeCache?.readyItems().first)
+        engine.handle(.setQueue(SetQueue(kind: .episode, items: [item], index: 0, positionMs: 0, play: true, source: .list)))
+        XCTAssertEqual(backend.loads.last?.0, .file(try XCTUnwrap(s.episodeCache?.localURL(episodeID: "aaaaaaaaaaa"))))
+    }
+
+    func testPositionsHeardOfflineAreSentWhenTheNetworkIsBack() async throws {
+        let (s, _) = try makeServices()
+        offline(s, "aaaaaaaaaaa", on: true)
+        try dl.finish("aaaaaaaaaaa")
+        network.isOnline = false
+        let cache = try XCTUnwrap(s.episodeCache)
+        cache.setPosition("aaaaaaaaaaa", positionS: 300, played: false)   // what the engine saved on the flight
+        StubURLProtocol.handler = { r in (HTTPURLResponse(url: r.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!, Data()) }
+        network.isOnline = true
+        try await waitUntil { cache.unsentProgress().isEmpty }
+        let put = try XCTUnwrap(StubURLProtocol.requests.last { $0.url?.path == "/api/v1/episodes/aaaaaaaaaaa/progress" })
+        XCTAssertEqual(put.httpMethod, "PUT")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(put.httpBody)) as? [String: Any])
+        XCTAssertEqual(body["position_s"] as? Int, 300)
+    }
+
+    func testAFailedSendStaysOwed() async throws {
+        let (s, _) = try makeServices()
+        offline(s, "aaaaaaaaaaa", on: true)
+        try dl.finish("aaaaaaaaaaa")
+        network.isOnline = false
+        let cache = try XCTUnwrap(s.episodeCache)
+        cache.setPosition("aaaaaaaaaaa", positionS: 300, played: false)
+        StubURLProtocol.handler = { _ in throw URLError(.timedOut) }
+        network.isOnline = true
+        try await waitUntil { StubURLProtocol.requests.contains { $0.url?.path.hasSuffix("/progress") == true } }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertEqual(cache.unsentProgress().map(\.positionS), [300])
+    }
+
+    func testTheErrorScreenOffersDownloadedEpisodesWithoutFavorites() throws {
+        let (s, _) = try makeServices()
+        XCTAssertFalse(s.hasDownloadedEpisodes)
+        offline(s, "aaaaaaaaaaa", on: true)
+        XCTAssertFalse(s.hasDownloadedEpisodes, "not while it downloads")
+        try dl.finish("aaaaaaaaaaa")
+        XCTAssertTrue(s.hasDownloadedEpisodes)
+        s.openOfflinePlayer()
+        XCTAssertEqual(s.offlinePlayer?.downloaded.map(\.id), ["aaaaaaaaaaa"])
     }
 }

@@ -10,8 +10,8 @@ import Foundation
 
 extension PlayerEngine: OfflinePlayerControl {}
 
-/// The native offline player (the 无法连接服务器 overlay's 播放离线收藏): the cached favorites as a list, the music
-/// queue, and transport and modes for what the engine is playing. Everything comes from the cache index and the
+/// The native offline player (the 无法连接服务器 overlay's 播放离线收藏): the cached favorites and the downloaded
+/// 频道 episodes as lists, the music queue, and transport (and, for music, modes) for what the engine is playing. Everything comes from the cache index and the
 /// engine's own events (`receive`), the same `state` and `queue` events the web mirrors; nothing touches the
 /// network except `retry`, which asks the app to load the web page again.
 @MainActor final class OfflinePlayerModel: ObservableObject {
@@ -24,16 +24,21 @@ extension PlayerEngine: OfflinePlayerControl {}
 
     /// The cached favorites, in title order.
     @Published private(set) var favorites: [Item] = []
+    /// The downloaded episodes, newest download first, each with its resume position in `meta`.
+    @Published private(set) var downloaded: [Item] = []
+    /// What the now-playing card shows: the kind that last started playing (music until an episode does).
+    @Published private(set) var showing: Item.Kind = .track
     /// The music queue and its current index, as the engine last said.
     @Published private(set) var queue: [Item] = []
     @Published private(set) var index = 0
+    /// The rest is the shown kind's (`showing`): playing, position, duration and its error.
     @Published private(set) var playing = false
     @Published private(set) var buffering = false
     @Published private(set) var positionMs = 0
     @Published private(set) var durationMs = 0
     @Published private(set) var shuffle = false
     @Published private(set) var repeatMode: RepeatMode = .off
-    /// The engine's reason the music stopped (offline with nothing cached, …), if any.
+    /// The engine's reason the music (or episode) stopped (offline with nothing cached, …), if any.
     @Published private(set) var error: String?
     /// 重试连接 is waiting for the page.
     @Published private(set) var connecting = false
@@ -45,19 +50,29 @@ extension PlayerEngine: OfflinePlayerControl {}
     private let retryAction: () -> Void
     private let artwork: (Int) -> URL?
     private let lyricsFor: (Int) -> LyricsDoc?
+    private let downloadedEpisodes: () -> [Item]
+    private let removeEpisode: (String) -> Void
+    /// Each kind's last state; the published fields are the shown kind's.
+    private var states: [Item.Kind: StateEvent] = [:]
+    private var episodeQueue: [Item] = []
+    private var episodeIndex = 0
     /// The current song's lyrics, read once per song (state events come several times a second).
     private var lyricsRead: (id: Int, lyrics: OfflineLyrics?)?
     private var currentID: String?
     private var source = QueueSource.list
 
-    /// `artwork`: a cached track's cover file (`CacheStore.artworkURL`), nil for none; `lyrics`: its cached lyrics.
+    /// `artwork`: a cached track's cover file (`CacheStore.artworkURL`), nil for none; `lyrics`: its cached lyrics;
+    /// `episodes`: the downloaded episodes (`EpisodeCache`), `removeEpisode` deletes one from the phone.
     init(player: OfflinePlayerControl, favorites: @escaping () -> [(Track, JSONValue)], retry: @escaping () -> Void,
-         artwork: @escaping (Int) -> URL? = { _ in nil }, lyrics: @escaping (Int) -> LyricsDoc? = { _ in nil }) {
+         artwork: @escaping (Int) -> URL? = { _ in nil }, lyrics: @escaping (Int) -> LyricsDoc? = { _ in nil },
+         episodes: @escaping () -> [Item] = { [] }, removeEpisode: @escaping (String) -> Void = { _ in }) {
         self.player = player
         cachedFavorites = favorites
         retryAction = retry
         self.artwork = artwork
         lyricsFor = lyrics
+        downloadedEpisodes = episodes
+        self.removeEpisode = removeEpisode
         reload()
     }
 
@@ -73,15 +88,21 @@ extension PlayerEngine: OfflinePlayerControl {}
     /// The item's cover on the phone, nil when there is none (the view draws a tile instead).
     func artworkURL(_ item: Item) -> URL? { item.trackID.flatMap(artwork) }
 
-    /// The song the engine is on (paused or playing), nil with an empty music queue.
+    /// What the card shows: the song the engine is on (paused or playing), or the episode when one was started;
+    /// nil with nothing there.
     var current: Item? {
+        if showing == .episode {
+            guard let id = states[.episode]?.itemId, episodeQueue.indices.contains(episodeIndex),
+                  episodeQueue[episodeIndex].id == id else { return nil }
+            return episodeQueue[episodeIndex]
+        }
         guard let currentID, queue.indices.contains(index), queue[index].id == currentID else { return nil }
         return queue[index]
     }
 
-    /// What follows the current song, in the engine's order.
+    /// What follows the current song, in the engine's order (none while an episode is shown).
     var upNext: [Upcoming] {
-        guard index + 1 < queue.count else { return [] }
+        guard showing == .track, index + 1 < queue.count else { return [] }
         return (index + 1..<queue.count).map { Upcoming(index: $0, item: queue[$0]) }
     }
 
@@ -94,31 +115,54 @@ extension PlayerEngine: OfflinePlayerControl {}
             case .orderedSame: return a.id < b.id
             }
         }
+        downloaded = downloadedEpisodes()
     }
 
     // MARK: Engine events
 
-    /// The engine's events (forwarded by `AppServices.send`): music only; episodes are left to the web.
+    /// The engine's events (forwarded by `AppServices.send`), and the downloaded episodes' list changing.
     func receive(_ event: NativeEvent) {
         switch event {
-        case .state(let s) where s.kind == .track:
-            currentID = s.itemId
-            index = s.index
-            playing = s.playing
-            buffering = s.buffering
-            positionMs = max(0, s.positionMs)
-            durationMs = max(0, s.durationMs)
-            shuffle = s.shuffle
-            repeatMode = s.repeatMode
-            error = s.error
+        case .state(let s):
+            states[s.kind] = s
+            if s.kind == .track {
+                currentID = s.itemId
+                index = s.index
+                shuffle = s.shuffle
+                repeatMode = s.repeatMode
+            } else {
+                episodeIndex = s.index
+            }
+            // The kind that starts playing takes the card (the lock screen or the car may switch it).
+            if s.playing && s.itemId != nil { showing = s.kind }
+            if s.kind == showing { publish(s) }
         case .queue(let kind, let items, let index, let source) where kind == .track:
             queue = items
             self.index = index
             self.source = source
             if items.indices.contains(index) { currentID = items[index].id } else { currentID = nil }
+        case .queue(_, let items, let index, _):
+            episodeQueue = items
+            episodeIndex = index
+        case .offlineEpisodes:
+            downloaded = downloadedEpisodes()
         default:
             break
         }
+    }
+
+    private func publish(_ s: StateEvent?) {
+        playing = s?.playing ?? false
+        buffering = s?.buffering ?? false
+        positionMs = max(0, s?.positionMs ?? 0)
+        durationMs = max(0, s?.durationMs ?? 0)
+        error = s?.error
+    }
+
+    private func show(_ k: Item.Kind) {
+        guard showing != k else { return }
+        showing = k
+        publish(states[k])
     }
 
     // MARK: Actions
@@ -126,19 +170,49 @@ extension PlayerEngine: OfflinePlayerControl {}
     /// A tap in the favorites list: the list becomes the queue, from that song (the web's `playList`).
     func play(_ item: Item) {
         guard let i = favorites.firstIndex(where: { $0.id == item.id }) else { return }
+        show(.track)
         player.handle(.setQueue(SetQueue(kind: .track, items: favorites, index: i, positionMs: 0, play: true, source: .favorites)))
+    }
+
+    /// A tap in 节目: the downloaded episodes become the episode queue, from that one, where it was left.
+    /// The one already loaded plays on from where it is.
+    func playEpisode(_ item: Item) {
+        guard let i = downloaded.firstIndex(where: { $0.id == item.id }) else { return }
+        show(.episode)
+        if current?.id == item.id {
+            if !playing { player.handle(.play(.episode)) }
+            return
+        }
+        player.handle(.setQueue(SetQueue(kind: .episode, items: downloaded, index: i, positionMs: PlayerEngine.resumeAt(item),
+                                         play: true, source: .list)))
+    }
+
+    /// Deletes a downloaded episode from the phone.
+    func remove(episode item: Item) {
+        removeEpisode(item.id)
+        downloaded.removeAll { $0.id == item.id }
     }
 
     /// A tap in 播放队列: that entry of the same queue plays (the web's `jump`).
     func jump(to i: Int) {
         guard queue.indices.contains(i) else { return }
+        show(.track)
         player.handle(.setQueue(SetQueue(kind: .track, items: queue, index: i, positionMs: 0, play: true, source: source)))
     }
 
-    func togglePlay() { player.handle(playing ? .pause(.track) : .play(.track)) }
-    func next() { player.handle(.next(.track)) }
-    func previous() { player.handle(.prev(.track)) }
-    func seek(to ms: Int) { player.handle(.seek(.track, ms: max(0, ms))) }
+    func togglePlay() { player.handle(playing ? .pause(showing) : .play(showing)) }
+    func next() { player.handle(.next(showing)) }
+    func previous() { player.handle(.prev(showing)) }
+    func seek(to ms: Int) { player.handle(.seek(showing, ms: max(0, ms))) }
+    /// An episode's ⏪15 / 30⏩ (the lock screen's intervals).
+    func skip(seconds: Int) { player.handle(.skip(.episode, ms: seconds * 1000)) }
+
+    /// "剩余 12:30" or "已播完" under a downloaded episode.
+    nonisolated static func episodeNote(_ item: Item) -> String {
+        if item.meta["played"] == .bool(true) { return String(localized: "Played") }
+        let left = item.durationMs - Int(item.meta["position_s"]?.number ?? 0) * 1000
+        return String(localized: "\(time(left)) left")
+    }
 
     func toggleShuffle() { player.handle(.setModes(shuffle: !shuffle, repeatMode: repeatMode)) }
 

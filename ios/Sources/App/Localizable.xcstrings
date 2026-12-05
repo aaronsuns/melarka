@@ -1,6 +1,29 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ left" : {
+      "comment" : "Offline player: time left in a downloaded episode, e.g. 12:30 left",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩餘 %@"
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "comment" : "Offline player: position of duration (accessibility)",
       "localizations" : {
@@ -89,6 +112,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在播放"
+          }
+        }
+      }
+    },
+    "Back 15 Seconds" : {
+      "comment" : "Offline player: episode skip back (accessibility)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back 15 Seconds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后退 15 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "後退 15 秒"
           }
         }
       }
@@ -484,6 +530,29 @@
         }
       }
     },
+    "Delete from iPhone" : {
+      "comment" : "Offline player: swipe action on a downloaded episode",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete from iPhone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 iPhone 删除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 iPhone 刪除"
+          }
+        }
+      }
+    },
     "Done" : {
       "comment" : "Settings: closes the sheet",
       "localizations" : {
@@ -503,6 +572,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成"
+          }
+        }
+      }
+    },
+    "Downloaded Episodes" : {
+      "comment" : "Offline player: section of downloaded 频道 episodes",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloaded Episodes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载的节目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載的節目"
           }
         }
       }
@@ -572,6 +664,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收藏的歌曲會在連上 Wi‑Fi 時自動快取，沒有網路也能播放。"
+          }
+        }
+      }
+    },
+    "Forward 30 Seconds" : {
+      "comment" : "Offline player: episode skip forward (accessibility)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forward 30 Seconds"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快进 30 秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快轉 30 秒"
           }
         }
       }
@@ -1216,6 +1331,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "會停止播放並登出，然後重新輸入伺服器位址。"
+          }
+        }
+      }
+    },
+    "Played" : {
+      "comment" : "Offline player: a downloaded episode listened to the end",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Played"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已播完"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已播完"
+          }
+        }
+      }
+    },
+    "Plays this episode" : {
+      "comment" : "Offline player: episode row hint (accessibility)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plays this episode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放这一期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放這一期"
           }
         }
       }

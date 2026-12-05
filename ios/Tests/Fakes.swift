@@ -117,8 +117,10 @@ import MediaPlayer
         if let postEventsError { throw postEventsError }
         return accepted ?? e.count
     }
+    var progressError: Error?
     func episodeProgress(_ id: String, positionS: Int, played: Bool) async throws {
         progressCalls.append(.init(id: id, positionS: positionS, played: played))
+        if let progressError { throw progressError }
     }
     var lyricsAnswers: [Int: LyricsDoc] = [:]
     var lyricsCalls: [Int] = []

@@ -38,6 +38,7 @@ enum EpisodeCacheError: String, Error, Equatable {
         var positionS: Double           // where listening stopped (kept here while offline, sent when online)
         var played: Bool
         var meta: JSONValue             // the web's own Episode object, echoed back to the web
+        var unsent: Bool? = nil         // positionS/played changed and the server has not taken it yet
     }
 
     /// What the web is told about one episode.
@@ -149,7 +150,8 @@ enum EpisodeCacheError: String, Error, Equatable {
         guard let request = makeRequest(id) else { throw EpisodeCacheError.signedOut }
         failed.remove(id)
         entries[id] = Entry(id: id, state: .downloading, file: "", bytes: estimate, title: title, channel: channel,
-                            durationS: durationS, addedAt: now().timeIntervalSince1970, positionS: 0, played: false, meta: meta)
+                            durationS: durationS, addedAt: now().timeIntervalSince1970,
+                            positionS: meta["position_s"]?.number ?? 0, played: meta["played"] == .bool(true), meta: meta)
         progress[id] = (0, -1)
         save()
         notify()
@@ -179,9 +181,28 @@ enum EpisodeCacheError: String, Error, Equatable {
     /// Where listening stopped, and whether it ended: kept here, so it survives with no network.
     func setPosition(_ id: String, positionS: Double, played: Bool) {
         guard var e = entries[id], e.state == .ready, e.positionS != positionS || e.played != played else { return }
-        e.positionS = positionS; e.played = e.played || played
+        e.positionS = positionS; e.played = e.played || played; e.unsent = true
         entries[id] = e
         save()
+    }
+
+    /// The server took this position: nothing is owed for it, unless a newer one came meanwhile.
+    func markSent(_ id: String, positionS: Double) {
+        guard var e = entries[id], e.unsent == true, e.positionS == positionS else { return }
+        e.unsent = nil
+        entries[id] = e
+        save()
+    }
+
+    /// Positions the server has not taken yet (listened offline).
+    func unsentProgress() -> [Entry] { snapshot().filter { $0.unsent == true } }
+
+    /// The downloaded episodes as the player's items, newest first, each with its own resume position.
+    func readyItems() -> [Item] {
+        snapshot().filter { $0.state == .ready }.map { e in
+            let meta = e.meta.setting("position_s", .int(Int(e.positionS))).setting("played", .bool(e.played))
+            return Item(kind: .episode, id: e.id, title: e.title, artist: e.channel, album: "", durationMs: e.durationS * 1000, meta: meta)
+        }
     }
 
     /// Stops what is running and forgets nothing on disk (a sign-out or a user switch).

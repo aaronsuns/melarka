@@ -141,6 +141,10 @@ import CryptoKit
                              events: PlayEventQueue(api: api, store: queueStore), network: network, nowPlaying: nowPlaying)
         e.onEvent = { [weak self] in self?.send($0) }
         e.isOnScreen = { [weak self] in self?.isOnScreen() ?? false }
+        // Downloaded episodes play from the phone; their positions are kept there until the server has them.
+        e.episodeFile = { [weak self] in self?.episodeCache?.localURL(episodeID: $0) }
+        e.episodeProgressSaved = { [weak self] id, pos, played in self?.episodeCache?.setPosition(id, positionS: Double(pos), played: played) }
+        e.episodeProgressSent = { [weak self] id, pos, _ in self?.episodeCache?.markSent(id, positionS: Double(pos)) }
         if let prefs = savedPrefs { e.prefs = prefs }
         engineStorage = e
         if systemIntegration {
@@ -534,6 +538,26 @@ import CryptoKit
         })
         episodeCache?.observe { [weak self] in self?.sendOfflineEpisodes() }
         sendOfflineEpisodes()
+        flushEpisodeProgress()
+    }
+
+    private var episodeFlushRunning = false
+
+    /// Sends the positions of downloaded episodes listened to offline (a flight), once the network is there.
+    /// A failure leaves them owed for the next time the network comes back.
+    func flushEpisodeProgress() {
+        guard !episodeFlushRunning, network.isOnline, let cache = episodeCache, let api = api(session: session), api.token != nil else { return }
+        let owed = cache.unsentProgress()
+        guard !owed.isEmpty else { return }
+        episodeFlushRunning = true
+        Task { [weak self] in
+            for e in owed {
+                let pos = Int(e.positionS)
+                guard (try? await api.episodeProgress(e.id, positionS: pos, played: e.played)) != nil else { break }
+                cache.markSent(e.id, positionS: Double(pos))
+            }
+            self?.episodeFlushRunning = false
+        }
     }
 
     private func pruneOtherServers(keeping dir: URL) {
@@ -586,6 +610,7 @@ import CryptoKit
     }
 
     private func networkChanged() {
+        flushEpisodeProgress()
         if syncWanted && network.answered && network.isOnline && !network.isExpensive { syncFavorites() }
         if pageFailed && network.isOnline { retryPage() }        // the page failed offline: try again now
     }
@@ -649,6 +674,9 @@ import CryptoKit
     /// Cached favorites exist: the error screen offers to play them.
     var hasOfflineFavorites: Bool { !cache.cachedFavorites().isEmpty }
 
+    /// Downloaded episodes are on the phone: the error screen offers the offline player for them.
+    var hasDownloadedEpisodes: Bool { !(episodeCache?.readyItems().isEmpty ?? true) }
+
     /// 播放离线收藏: opens the offline player and, unless something is already playing, shuffles the cached favorites.
     func playOfflineFavorites() async {
         openOfflinePlayer()
@@ -668,7 +696,9 @@ import CryptoKit
         let model = OfflinePlayerModel(player: engine, favorites: { cache.cachedFavorites() },
                                        retry: { [weak self] in self?.retryPage() },
                                        artwork: { [weak self] id in self?.cachedArtwork(trackID: id) },
-                                       lyrics: { cache.cachedLyrics(trackID: $0) })
+                                       lyrics: { cache.cachedLyrics(trackID: $0) },
+                                       episodes: { [weak self] in self?.episodeCache?.readyItems() ?? [] },
+                                       removeEpisode: { [weak self] in self?.episodeCache?.remove($0) })
         offlinePlayer = model
         engine.emitAll()           // seeds it with the queue and state (the page, if any, gets them again: harmless)
     }

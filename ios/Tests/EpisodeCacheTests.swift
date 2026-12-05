@@ -193,6 +193,43 @@ import XCTest
         XCTAssertEqual(cache.entry(a)?.played, true)
     }
 
+    func testTheDownloadStartsFromTheWebsPosition() throws {
+        try cache.download(id: a, title: "t", channel: "c", durationS: 600,
+                           meta: .object(["video_id": .string(a), "position_s": .int(95), "played": .bool(false)]))
+        XCTAssertEqual(cache.entry(a)?.positionS, 95)
+        XCTAssertFalse(cache.entry(a)?.played ?? true)
+    }
+
+    func testAPositionIsOwedUntilTheServerTakesThatOne() throws {
+        try start(a)
+        try dl.finish(a)
+        XCTAssertTrue(cache.unsentProgress().isEmpty)
+        cache.setPosition(a, positionS: 30, played: false)
+        XCTAssertEqual(cache.unsentProgress().map(\.id), [a])
+        cache.setPosition(a, positionS: 45, played: false)
+        cache.markSent(a, positionS: 30)                      // an older answer: 45 is still owed
+        XCTAssertEqual(cache.unsentProgress().map(\.positionS), [45])
+        cache.markSent(a, positionS: 45)
+        XCTAssertTrue(cache.unsentProgress().isEmpty)
+        cache.setPosition(a, positionS: 50, played: false)
+        cache = makeCache()                                   // owed across a relaunch
+        XCTAssertEqual(cache.unsentProgress().map(\.positionS), [50])
+    }
+
+    func testReadyItemsCarryTheirOwnPosition() throws {
+        try start(a, title: "一期节目")
+        try dl.finish(a)
+        try cache.download(id: "bbbbbbbbbbb", title: "b", channel: "c", durationS: 60, meta: .null)   // still downloading
+        cache.setPosition(a, positionS: 125, played: false)
+        let items = cache.readyItems()
+        XCTAssertEqual(items.map(\.id), [a])
+        XCTAssertEqual(items[0].kind, .episode)
+        XCTAssertEqual(items[0].title, "一期节目")
+        XCTAssertEqual(items[0].meta["position_s"], .int(125))
+        XCTAssertEqual(items[0].meta["video_id"], .string(a))
+        XCTAssertEqual(PlayerEngine.resumeAt(items[0]), 125_000)
+    }
+
     func testAFileThatDisappearedIsDropped() throws {
         try start(a)
         try dl.finish(a)
