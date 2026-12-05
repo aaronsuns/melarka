@@ -40,13 +40,13 @@
 <p>Jellyfin's music support is one feature of a large product. Melarka is built around music at home and around the phone:</p>
 <ul>
 <li><strong>Apps made for music.</strong> The Melarka iPhone, Android and web apps are the product, not an add-on. Background play, gapless transitions, an offline cache of favorites, a sleep timer, volume normalization and a queue you edit by hand.</li>
-<li><strong>Per-person experience.</strong> Each family member has their own favorites, playlists, history, radio and "For you" picks.</li>
+<li><strong>Per-person experience.</strong> Each family member has their own favorites, playlists, history and "For you" picks.</li>
 <li><strong>Songs from YouTube.</strong> Search and download songs or playlists straight from the app, or follow YouTube channels without an account.</li>
 <li><strong>Lyrics.</strong> Synced lyrics from the file, a .lrc file or online sources, with a way for anyone to fix timing.</li>
 <li><strong>Car autoplay.</strong> Favorites start when the phone connects to the car's Bluetooth (Android setting; Shortcuts on iPhone).</li>
 </ul>
 <h2>Comparison</h2>
-<div class="tablewrap"><table><thead><tr><th></th><th>Jellyfin</th><th>Melarka</th></tr></thead><tbody><tr><td>Scope</td><td>Video, music, photos, live TV</td><td>Music, plus YouTube channels and video</td></tr><tr><td>TV and console apps</td><td>Yes</td><td>No</td></tr><tr><td>Phone apps</td><td>Jellyfin and third-party apps</td><td>Own native iPhone and Android apps</td></tr><tr><td>Per-person favorites and radio</td><td>Per-user accounts</td><td>Per-person, including a nightly For you list</td></tr><tr><td>YouTube downloads</td><td>Not built in</td><td>Built in</td></tr><tr><td>License</td><td>Free software</td><td>Open source (AGPL-3.0)</td></tr><tr><td>Install</td><td>Docker or packages</td><td>One-line Docker installer</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th></th><th>Jellyfin</th><th>Melarka</th></tr></thead><tbody><tr><td>Scope</td><td>Video, music, photos, live TV</td><td>Music, plus YouTube channels and video</td></tr><tr><td>TV and console apps</td><td>Yes</td><td>No</td></tr><tr><td>Phone apps</td><td>Jellyfin and third-party apps</td><td>Own native iPhone and Android apps</td></tr><tr><td>Per-person favorites and recommendations</td><td>Per-user accounts</td><td>Per-person, including a nightly For you list</td></tr><tr><td>YouTube downloads</td><td>Not built in</td><td>Built in</td></tr><tr><td>License</td><td>Free software</td><td>Open source (AGPL-3.0)</td></tr><tr><td>Install</td><td>Docker or packages</td><td>One-line Docker installer</td></tr></tbody></table></div>
 <h2>Using Jellyfin for video and Melarka for music</h2>
 <p>You do not have to pick one. A common setup is Jellyfin for movies and shows on the living-room TV, and Melarka for the family's music on phones and in the car. They are separate Docker services; both can live on the same NAS and read different folders. Melarka needs little: it runs on a small home server or a Raspberry Pi-class machine, and transcoding uses ffmpeg at low priority.</p>
 <h2>What you give up</h2>

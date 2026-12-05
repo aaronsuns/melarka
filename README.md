@@ -11,7 +11,7 @@ Free, with no ads. If Melarka is useful to you, a ⭐ star on GitHub (top right)
 # Melarka
 
 Melarka is a music server for a household. Point it at the music folders you already have, and
-everyone at home gets their own favorites, playlists, radio and lyrics on their phone, streamed
+everyone at home gets their own favorites, playlists, recommendations and lyrics on their phone, streamed
 from your own machine. Your files stay yours: Melarka never rewrites them or their tags. Titles,
 tags, lyrics and choices live in Melarka's own database.
 
