@@ -4,10 +4,12 @@ import { api } from "../../api/client";
 import type { ChannelGroup, Episode } from "../../api/types";
 import { useVisiblePoll } from "../../channels/useVisiblePoll";
 import { Cover } from "../../components/Cover";
-import { PlusIcon } from "../../components/icons";
+import { PhoneIcon, PlusIcon } from "../../components/icons";
 import { isSafeThumbnailUrl } from "../../format";
 import { errorMessage } from "../../i18n/errors";
 import { useT } from "../../i18n/i18n";
+import { nativePost } from "../../native/bridge";
+import { useOfflineEpisodes } from "../../native/offlineEpisodes";
 import { EpisodeList, PlayAll } from "./EpisodeList";
 import { MyChannels } from "./MyChannels";
 import { Suggestions } from "./Suggestions";
@@ -183,6 +185,8 @@ export default function ChannelsPage() {
   // On a phone the tabs scroll sideways: keep the selected one in view (推荐 is
   // the last). Only the strip scrolls (scrollIntoView would move the page too).
   const selected = useRef<HTMLButtonElement>(null);
+  const phone = useOfflineEpisodes();
+  const onPhone = Object.values(phone.byId).filter((i) => i.state === "ready").length;
   useEffect(() => {
     const el = selected.current;
     const strip = el?.parentElement;
@@ -197,6 +201,13 @@ export default function ChannelsPage() {
     <>
       <div className="page-head">
         <h1 className="page-title">{t("channels.title")}</h1>
+        {onPhone > 0 && (
+          // The app's offline player lists them; it plays them with no network too.
+          <button className="secondary head-action" onClick={() => nativePost({ type: "openOfflinePlayer" })}>
+            <PhoneIcon done />
+            <span>{t("phone.onPhone", { count: onPhone })}</span>
+          </button>
+        )}
         <Link className="secondary head-action" to="/channels/add" aria-label={t("channels.add")}>
           <PlusIcon />
           <span className="wide-only">{t("channels.add")}</span>

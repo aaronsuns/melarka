@@ -597,5 +597,6 @@
   "phone.refused.noSpace": "iPhone 存储空间不足。",
   "phone.refused.signedOut": "请重新登录后再下载到手机。",
   "phone.refused.failed": "无法下载到手机。",
-  "settings.phoneEpisodes": "手机上的节目：已用 {used}，上限 {cap}"
+  "settings.phoneEpisodes": "手机上的节目：已用 {used}，上限 {cap}",
+  "phone.onPhone": "手机上的节目（{count}）"
 }

@@ -220,4 +220,12 @@ import XCTest
             XCTAssertEqual(localized(en, "zh-Hans"), hans, en)
         }
     }
+
+    func testTheWebOpensTheOfflinePlayer() throws {
+        let (s, _) = try makeServices()
+        offline(s, "aaaaaaaaaaa", on: true); try dl.finish("aaaaaaaaaaa")
+        XCTAssertNil(s.offlinePlayer)
+        s.handle(.openOfflinePlayer)
+        XCTAssertEqual(s.offlinePlayer?.downloaded.map(\.id), ["aaaaaaaaaaa"])
+    }
 }

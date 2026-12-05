@@ -465,9 +465,9 @@ button.now-art { padding: 0; width: 100%; }
 
 /* Page header: the title and its one action, centred on one line. */
 .page-head .page-title { margin: 8px 0 12px; }
-.page-head a.secondary.head-action { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.page-head .secondary.head-action { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 @media (max-width: 479px) {
-  .page-head a.secondary.head-action { min-height: 32px; padding: 0 12px 0 10px; }
+  .page-head .secondary.head-action { min-height: 32px; padding: 0 12px 0 10px; }
 }
 
 /* Sub-tabs: one row of pills; on a phone it scrolls sideways under a soft edge. */
@@ -707,3 +707,7 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .phone-status .ring { width: 22px; height: 22px; }
 .phone-actions .secondary .svg-icon { vertical-align: -3px; }
 .phone-actions .error { flex-basis: 100%; margin: 0; }
+/* Channels' 手机上的节目 sits next to 添加, both on the right of the title. */
+.page-head .head-action + .head-action { margin-left: 0; }
+.page-head .page-title + button.head-action { margin-left: auto; }
+.page-head button.head-action .svg-icon { flex: none; }

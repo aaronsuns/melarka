@@ -605,5 +605,6 @@
   "phone.refused.noSpace": "Not enough storage left on this iPhone.",
   "phone.refused.signedOut": "Sign in again to download to iPhone.",
   "phone.refused.failed": "Couldn't download to iPhone.",
-  "settings.phoneEpisodes": "Episodes on this iPhone: {used} of {cap}"
+  "settings.phoneEpisodes": "Episodes on this iPhone: {used} of {cap}",
+  "phone.onPhone": "On iPhone ({count})"
 }

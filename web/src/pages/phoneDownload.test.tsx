@@ -95,3 +95,14 @@ test("settings show the space downloaded episodes use", async () => {
   answer([], 300 * 1024 ** 2);
   expect(screen.getByText("手机上的节目：已用 300 MB，上限 2 GB")).toBeInTheDocument();
 });
+
+test("Channels opens the app's offline player when episodes are on the phone", async () => {
+  const user = userEvent.setup();
+  list(true);
+  await screen.findByText("第1集");
+  answer([{ id: "episode0002", state: "downloading", pct: 10 }]);
+  expect(screen.queryByRole("button", { name: /手机上的节目/ })).toBeNull();
+  answer([{ id: "episode0001", state: "ready", pct: 100 }]);
+  await user.click(screen.getByRole("button", { name: "手机上的节目（1）" }));
+  expect(n!.sent("openOfflinePlayer")).toHaveLength(1);
+});

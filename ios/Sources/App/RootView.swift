@@ -49,8 +49,9 @@ struct PageErrorView: View {
             if services.hasOfflineFavorites {
                 Button { Task { await services.playOfflineFavorites() } } label: { Text("Play Offline Favorites").frame(maxWidth: 220) }
                     .buttonStyle(.bordered)
-            } else if services.hasDownloadedEpisodes {
-                // No favorites on the phone, but episodes: the offline player with its 下载的节目 list.
+            }
+            if services.hasDownloadedEpisodes {
+                // The offline player with its 下载的节目 list.
                 Button { services.openOfflinePlayer() } label: { Text("Downloaded Episodes").frame(maxWidth: 220) }
                     .buttonStyle(.bordered)
             }

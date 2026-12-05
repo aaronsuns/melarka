@@ -605,5 +605,6 @@
   "phone.refused.noSpace": "Det finns inte tillräckligt med lagring kvar på iPhonen.",
   "phone.refused.signedOut": "Logga in igen för att ladda ner till iPhone.",
   "phone.refused.failed": "Kunde inte ladda ner till iPhone.",
-  "settings.phoneEpisodes": "Avsnitt på iPhonen: {used} av {cap}"
+  "settings.phoneEpisodes": "Avsnitt på iPhonen: {used} av {cap}",
+  "phone.onPhone": "På iPhonen ({count})"
 }

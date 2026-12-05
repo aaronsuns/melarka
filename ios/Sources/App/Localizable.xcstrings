@@ -1749,6 +1749,29 @@
         }
       }
     },
+    "Show All (%lld)" : {
+      "comment" : "Offline player: shows the whole Up Next queue",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show All (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示全部（%lld）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示全部（%lld）"
+          }
+        }
+      }
+    },
     "Shuffle" : {
       "comment" : "Offline player: shuffle button (accessibility)",
       "localizations" : {

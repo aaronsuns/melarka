@@ -11,6 +11,9 @@ struct OfflinePlayerView: View {
     let server: URL
     @Binding var stayOffline: Bool
     let onClose: () -> Void
+    /// Up Next shows the next few songs until 显示全部 is tapped.
+    @State private var allUpNext = false
+    static let upNextShown = 10
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,15 +22,7 @@ struct OfflinePlayerView: View {
             List {
                 Section { NowPlayingCard(model: model) }
                     .listRowBackground(cardBackground)
-                if !model.upNext.isEmpty {
-                    Section {
-                        ForEach(model.upNext) { entry in
-                            SongRow(model: model, item: entry.item, isCurrent: false) { model.jump(to: entry.index) }
-                        }
-                    } header: {
-                        Text("Up Next")
-                    }
-                }
+                // The episodes first: a long music queue would push them out of sight.
                 if !model.downloaded.isEmpty {
                     Section {
                         ForEach(model.downloaded) { item in
@@ -35,6 +30,19 @@ struct OfflinePlayerView: View {
                         }
                     } header: {
                         Text("Downloaded Episodes")
+                    }
+                }
+                if !model.upNext.isEmpty {
+                    let shown = allUpNext ? model.upNext : Array(model.upNext.prefix(Self.upNextShown))
+                    Section {
+                        ForEach(shown) { entry in
+                            SongRow(model: model, item: entry.item, isCurrent: false) { model.jump(to: entry.index) }
+                        }
+                        if shown.count < model.upNext.count {
+                            Button { allUpNext = true } label: { Text("Show All (\(model.upNext.count))") }
+                        }
+                    } header: {
+                        Text("Up Next")
                     }
                 }
                 Section {

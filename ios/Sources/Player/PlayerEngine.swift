@@ -267,7 +267,7 @@ import os
         case .pauseForWeb: pause()
         case .flushEvents(let id): flushEvents(id)
         case .lyricsChanged(let id): if lyricsID == id { requestLyrics(id) }
-        case .auth, .favoriteChanged, .openSettings, .offlineEpisode, .offlineEpisodes: break
+        case .auth, .favoriteChanged, .openSettings, .openOfflinePlayer, .offlineEpisode, .offlineEpisodes: break
         }
     }
 

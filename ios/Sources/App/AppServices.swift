@@ -366,6 +366,8 @@ import CryptoKit
             Task { await signOut() }
         case .openSettings:
             openSettings()
+        case .openOfflinePlayer:
+            openOfflinePlayer()
         case .favoriteChanged(let trackId, let on):
             userCache?.store?.markFavorite(trackId, on)
             syncFavorites()

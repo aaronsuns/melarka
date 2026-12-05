@@ -18,7 +18,7 @@ enum SleepRequest: Equatable { case minutes(Int), endOfTrack, cancel }
 /// - `play {kind}`, `pause {kind?}`, `next {kind}`, `prev {kind}`, `stop {kind}`
 /// - `seek {kind, ms}`, `skip {kind, ms}` (ms may be negative), `setRate {rate}`
 /// - `setPrefs {quality, carLyrics, loudness?}` (`loudness` absent: on), `auth {signedIn, userId?}`, `pauseForWeb`
-/// - `favoriteChanged {trackId, on}`, `flushEvents {id}`, `openSettings`
+/// - `favoriteChanged {trackId, on}`, `flushEvents {id}`, `openSettings`, `openOfflinePlayer`
 /// - `lyricsChanged {trackId}`: the server now has other lyrics or another offset for the track (saved already)
 /// - `setModes {shuffle, repeat}` (`repeat`: "off" | "all" | "one"; music only)
 /// - `sleepTimer {minutes}` | `sleepTimer {endOfTrack: true}` | `sleepTimer {cancel: true}` (music and episodes)
@@ -38,6 +38,8 @@ enum WebMessage: Equatable {
     case lyricsChanged(trackId: Int)
     case flushEvents(id: String)
     case openSettings
+    /// The native offline player, with the downloaded episodes (the web's 手机上的节目 button).
+    case openOfflinePlayer
     case setModes(shuffle: Bool, repeatMode: RepeatMode)
     case sleepTimer(SleepRequest)
     case offlineEpisode(id: String, on: Bool, meta: JSONValue)
@@ -100,6 +102,7 @@ enum WebMessage: Equatable {
             case "lyricsChanged": message = .lyricsChanged(trackId: try c.decode(Int.self, forKey: .trackId))
             case "flushEvents": message = .flushEvents(id: try c.decode(String.self, forKey: .id))
             case "openSettings": message = .openSettings
+            case "openOfflinePlayer": message = .openOfflinePlayer
             case "setModes":
                 message = .setModes(shuffle: try c.decode(Bool.self, forKey: .shuffle),
                                     repeatMode: try c.decode(RepeatMode.self, forKey: .repeatMode))

@@ -24,6 +24,8 @@
 // usedBytes, capBytes}` on hello, on request and at every change, and
 // `offlineEpisodeRefused {id, reason}` when it did not start one. An app that
 // never sends the list cannot keep episodes: the web shows no button.
+// `openOfflinePlayer` opens the app's native offline player (下载的节目 and the
+// offline favorites), from Channels' 手机上的节目 button.
 import type { Episode, OnOpen, Quality, Track } from "../api/types";
 import type { RepeatMode } from "../player/modes";
 import type { QueueState } from "../player/queue";
@@ -65,7 +67,8 @@ export type ToNative =
   | { type: "sleepTimer"; endOfTrack: true }
   | { type: "sleepTimer"; cancel: true }
   | { type: "offlineEpisode"; id: string; on: boolean; meta?: Omit<Episode, "description"> }
-  | { type: "offlineEpisodes" };
+  | { type: "offlineEpisodes" }
+  | { type: "openOfflinePlayer" };
 
 export interface NativeState {
   type: "state";
