@@ -197,15 +197,38 @@ fi
 [ -n "${MELARKA_TEAM:-}" ] || fail "MELARKA_TEAM is not set"
 BUNDLE=${MELARKA_BUNDLE:-io.github.aaronsuns.melarka.$MELARKA_TEAM}
 
+# One build at a time across every instance (MELARKA_INSTANCE): devices signed by one Apple ID share one
+# profile, and a run that removes it (below) while another is building fails that build ("Build input file
+# cannot be found: …mobileprovision"). mkdir is atomic; a lock whose process is gone is taken over.
+BUILD_LOCK="$HOME/Library/Application Support/melarka-resign-build.lock"
+waited=0
+until mkdir "$BUILD_LOCK" 2>/dev/null; do
+  holder=$(cat "$BUILD_LOCK/pid" 2>/dev/null || true)
+  if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+    rm -rf "$BUILD_LOCK"; continue
+  fi
+  (( waited == 0 )) && log "waiting for another device's build${holder:+ (pid $holder)}"
+  (( waited >= 2700 )) && { log "another device's build still running after 45 min; trying again next run"; exit 0; }
+  sleep 10; waited=$((waited + 10))
+done
+echo $$ > "$BUILD_LOCK/pid"
+trap 'rm -rf "$LOCK" "$BUILD_LOCK"' EXIT
+
 # The newest release tag, built the way the release workflow builds it, but signed for this phone.
 { git -C "$src" checkout --quiet --force --detach "$tag" && git -C "$src" clean -qfdx; } || fail "checkout $tag failed"
 (cd "$src/ios" && xcodegen generate --quiet) || fail "xcodegen failed"
 
 # A free team's profile lasts 7 days from when it was made; removing ours makes Xcode create a new one.
+# One made in the last day (by another device's run just before) is kept and used as it is.
 for f in "$PROFILES"/*.mobileprovision; do
   [ -f "$f" ] || continue
-  id=$(security cms -D -i "$f" 2>/dev/null | plutil -extract Entitlements.application-identifier raw -o - - 2>/dev/null)
-  [ "$id" = "$MELARKA_TEAM.$BUNDLE" ] && rm -f "$f" && log "removed old profile $(basename "$f")"
+  plist=$(security cms -D -i "$f" 2>/dev/null) || continue
+  id=$(plutil -extract Entitlements.application-identifier raw -o - - <<<"$plist" 2>/dev/null)
+  [ "$id" = "$MELARKA_TEAM.$BUNDLE" ] || continue
+  pexp=$(plutil -extract ExpirationDate raw -o - - <<<"$plist" 2>/dev/null)
+  pexp=$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$pexp" +%s 2>/dev/null || echo 0)
+  if (( pexp - $(date +%s) > 6 * 86400 )); then log "keeping fresh profile $(basename "$f")"; continue; fi
+  rm -f "$f" && log "removed old profile $(basename "$f")"
 done
 
 log "building $tag as $BUNDLE"

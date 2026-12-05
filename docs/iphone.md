@@ -67,6 +67,8 @@ Melarka release is installed the same way, within 15 minutes of being published.
 - A second device (an iPad, say): put its identifier in `~/.config/melarka/resign-ipad.env` and run
   `MELARKA_INSTANCE=ipad ios/scripts/resign.sh install`. It gets its own job, state and logs
   (`...resign-ipad`); use the same `MELARKA_INSTANCE=ipad` with `status` and `uninstall`.
+  Devices signed by the same Apple ID build one after another (they share one signing profile), and a
+  profile made by the run just before is reused instead of being made again.
   Other settings are listed at the top of the script.
 - A free Apple ID can have at most three self-signed apps on a phone at a time.
 
