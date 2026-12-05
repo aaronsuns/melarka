@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+## [0.2.31] - 2026-12-05
+
 ### Changed
 
 - **Home has two quick-play buttons, with 随机播放收藏 first and green.** Its icon is now 🔀 plus a filled ♥ (a
@@ -595,7 +597,8 @@ The first public release.
 - **Admin console** for users, pending songs, downloads, trash, libraries and yt-dlp updates.
 - **Version reporting** in `lark --version`, `GET /api/v1/info` and the settings pages.
 
-[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.30...HEAD
+[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.31...HEAD
+[0.2.31]: https://github.com/aaronsuns/melarka/compare/v0.2.30...v0.2.31
 [0.2.30]: https://github.com/aaronsuns/melarka/compare/v0.2.29...v0.2.30
 [0.2.29]: https://github.com/aaronsuns/melarka/compare/v0.2.28...v0.2.29
 [0.2.28]: https://github.com/aaronsuns/melarka/compare/v0.2.27...v0.2.28

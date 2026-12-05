@@ -1,0 +1,1 @@
+For you refreshes itself when it is stale and shows new picks as it goes; it learns from what you dismiss and download, and you can stop recommendations from one song right on its row. Home has a clearer shuffle-favorites button and a round play button. On iPhone: download channel episodes for listening offline.
