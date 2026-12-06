@@ -692,9 +692,14 @@ input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .shell[data-large="true"] .resume-play { width: 68px; height: 68px; min-height: 68px; }
 
 /* "别再根据这首歌推荐" sits after the reason line of a recommendation row. */
-.recs-reason { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.recs-reason { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .recs-reason .ellipsis { min-width: 0; }
-.recs-mute { flex: none; min-height: 0; padding: 0; background: none; border: 0; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* ⊘ after the reason: small to see, a 28 px target to tap (the negative margin keeps the line's height). */
+.recs-mute {
+  flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; min-height: 0; margin: -6px 0;
+  padding: 0; background: none; border: 0; border-radius: 50%; color: var(--muted); cursor: pointer;
+}
+.recs-mute:hover, .recs-mute:focus-visible { color: var(--text); background: var(--surface-2); }
 
 /* 随机播放收藏 is the main quick action: green, with 🔀 and a filled ♥ side by side. */
 .quick-icons { display: inline-flex; align-items: center; gap: 4px; }

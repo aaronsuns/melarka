@@ -146,6 +146,13 @@ export const PhoneIcon = ({ size, done = false }: { size?: number; done?: boolea
     <path d="M10.8 18.2h2.4" />
   </Svg>
 );
+/** ⊘: no more of this (別再根據這首歌推薦). */
+export const BanIcon = ({ size = 16 }: { size?: number }) => (
+  <Svg size={size} stroke={2}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M6.4 6.4l11.2 11.2" />
+  </Svg>
+);
 export const CloseIcon = ({ size = 16 }: { size?: number }) => (
   <Svg size={size}>
     <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />

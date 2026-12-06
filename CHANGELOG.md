@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+### Changed
+
+- **"Stop recommending from this song" is a small ⊘ on a For you row** instead of a sentence, which on a phone
+  pushed the reason off the line. The words are its label (and its tooltip).
+
 ## [0.2.31] - 2026-12-05
 
 ### Changed

@@ -5,7 +5,7 @@ import { duration, isSafeThumbnailUrl, popularity } from "../format";
 import { errorMessage } from "../i18n/errors";
 import { useT } from "../i18n/i18n";
 import { Cover } from "./Cover";
-import { CloseIcon } from "./icons";
+import { BanIcon, CloseIcon } from "./icons";
 import { PreviewButton } from "./PreviewButton";
 import { RowErrorLine, useRowErrors } from "./rowError";
 import { VideoDownload } from "./VideoDownload";
@@ -71,8 +71,11 @@ export function RecommendationList({ items, onChange }: { items: Recommendation[
                 r.reason && (
                   <span className="recs-reason muted small">
                     <span className="ellipsis">{t(r.reason.kind === "favorite" ? "recs.becauseFavorited" : "recs.becausePlayed", { title: r.reason.title })}</span>
-                    {/* In the row itself: the song may have left the favorites, and finding it to dislike it is not wanted. */}
-                    <button type="button" className="recs-mute" onClick={() => muteSeed(r.reason!.track_id)}>{t("recs.muteSeed")}</button>
+                    {/* In the row itself: the song may have left the favorites, and finding it to dislike it is not wanted.
+                        A small ⊘, so the reason keeps the line on a phone; the words are its label. */}
+                    <button type="button" className="recs-mute" aria-label={t("recs.muteSeed")} title={t("recs.muteSeed")} onClick={() => muteSeed(r.reason!.track_id)}>
+                      <BanIcon size={15} />
+                    </button>
                   </span>
                 )
               )}
