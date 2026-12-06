@@ -1,0 +1,1 @@
+On a For you row, stopping recommendations from a song is now a small ⊘ next to the reason, so the reason and the play count fit on a phone again.
