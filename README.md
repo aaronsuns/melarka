@@ -18,6 +18,10 @@ tags, lyrics and choices live in Melarka's own database.
 It runs as one Docker container. You use it from any browser, from a phone's home screen, or
 from the native iPhone app.
 
+<p align="center">
+  <img src="docs/screenshots/demo.gif" width="300" alt="A 30-second tour: the car connects and favorites start, Home, synced lyrics, search the library and YouTube, offline favorites, one account per person. Demo data.">
+</p>
+
 ## TL;DR: install in one command
 
 On a Linux server with Docker, run:
