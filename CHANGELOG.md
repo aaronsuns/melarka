@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+## [0.2.33] - 2026-12-17
+
+### Fixed
+
+- **The ⋯ menu of the last songs in a list opens upward** when there is no room under the row, so it is no longer hidden behind the mini player and the tabs.
+
 ## [0.2.32] - 2026-12-06
 
 ### Changed
@@ -604,7 +610,8 @@ The first public release.
 - **Admin console** for users, pending songs, downloads, trash, libraries and yt-dlp updates.
 - **Version reporting** in `lark --version`, `GET /api/v1/info` and the settings pages.
 
-[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.32...HEAD
+[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.33...HEAD
+[0.2.33]: https://github.com/aaronsuns/melarka/compare/v0.2.32...v0.2.33
 [0.2.32]: https://github.com/aaronsuns/melarka/compare/v0.2.31...v0.2.32
 [0.2.31]: https://github.com/aaronsuns/melarka/compare/v0.2.30...v0.2.31
 [0.2.30]: https://github.com/aaronsuns/melarka/compare/v0.2.29...v0.2.30

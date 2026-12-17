@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { Track } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
@@ -54,6 +54,20 @@ export function TrackList({ tracks, showAlbum = true, onChange, onRemoved, extra
     return () => document.removeEventListener("pointerdown", away);
   }, [menuFor]);
 
+  // A row near the bottom has no room under it before the mini player and the tabs: open its
+  // menu upward there. (The grid's menu is a fixed sheet and needs no flip.)
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = menuRef.current;
+    if (!el || grid) return;
+    el.classList.remove("up");
+    const bars = [".tabs", ".shell-player"].map((q) => document.querySelector(q)?.getBoundingClientRect().top ?? Infinity);
+    const limit = Math.min(window.innerHeight, ...bars);
+    const r = el.getBoundingClientRect();
+    const rowTop = el.parentElement?.getBoundingClientRect().top ?? 0;
+    if (r.bottom > limit && rowTop - r.height >= 0) el.classList.add("up");
+  }, [menuFor, confirmDeleteId, grid]);
+
   const toggleMenu = (id: number) => {
     setMenuFor((prev) => (prev === id ? null : id));
     setConfirmDeleteId(null);
@@ -101,7 +115,7 @@ export function TrackList({ tracks, showAlbum = true, onChange, onRemoved, extra
               </button>
               <button className="track-more" aria-label={t("track.more", { title: track.title })} onClick={() => toggleMenu(track.id)}>⋯</button>
               {menuFor === track.id && (
-                <div className="menu" role="menu">
+                <div className="menu" role="menu" ref={menuRef}>
                   <button role="menuitem" onClick={() => { player.enqueueNext(track); closeMenu(); }}>{t("track.playNext")}</button>
                   <button role="menuitem" onClick={() => { player.addToQueue(track); closeMenu(); }}>{t("track.addToQueue")}</button>
                   <button role="menuitem" onClick={() => act(async () => { await api.setFavorite(track.id, !track.favorite); onChange?.({ ...track, favorite: !track.favorite }); })}>

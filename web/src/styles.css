@@ -92,6 +92,7 @@ input, select, textarea { font-size: 16px; }
   position: absolute; right: 8px; top: 100%; z-index: 20; display: grid; min-width: 200px;
   background: #2c2c2e; border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0,0,0,.55); overflow: hidden;
 }
+.menu.up { top: auto; bottom: 100%; }
 .menu button { text-align: left; padding: 0 16px; border-bottom: .5px solid var(--separator); }
 .menu button:last-child { border-bottom: 0; }
 .danger { color: var(--danger); }

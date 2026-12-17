@@ -152,6 +152,21 @@ test("⋯ → 添加到队列 queues the track after what was queued with 下一
   expect(screen.queryByRole("menu")).toBeNull();
 });
 
+test("the ⋯ menu of a row near the bottom opens upward, clear of the bars", async () => {
+  const spy = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const h = this.getAttribute("role") === "menu" ? 200 : 40;
+    const top = this.getAttribute("role") === "menu" ? 700 : this.tagName === "LI" ? 690 : 0;
+    return { top, bottom: top + h, height: h, left: 0, right: 0, width: 0, x: 0, y: top, toJSON() {} } as DOMRect;
+  });
+  try {
+    renderList([tr(1), tr(2)], "member");
+    await userEvent.click(await screen.findByRole("button", { name: "更多：歌2" }));
+    expect(screen.getByRole("menu")).toHaveClass("up");
+  } finally {
+    spy.mockRestore();
+  }
+});
+
 test("the ⋯ menu closes on a tap outside it; ⋯ itself still toggles it", async () => {
   renderList([tr(1), tr(2)], "member");
   await userEvent.click(await screen.findByRole("button", { name: "更多：歌2" }));
