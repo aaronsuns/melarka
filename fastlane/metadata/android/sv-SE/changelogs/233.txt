@@ -1,0 +1,1 @@
+⋯-menyn för de sista låtarna i en lista öppnas nu uppåt, så den inte döljs bakom spelaren och flikarna.
