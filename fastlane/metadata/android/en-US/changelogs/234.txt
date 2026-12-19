@@ -1,0 +1,1 @@
+YouTube trouble no longer slows the rest of the server, WAV files with an ID3 tag play again, and covers and lyrics from QQ work again.

@@ -1,0 +1,1 @@
+Problem med YouTube saktar inte längre ner resten av servern, WAV-filer med ID3-tagg spelas igen och omslag och låttexter från QQ fungerar igen.

@@ -7,6 +7,36 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+## [0.2.34] - 2026-12-19
+
+### Fixed
+
+- **WAV files with an ID3 tag in front play, get covers and loudness again.** Some rips are a real WAV with an
+  ID3v2 tag glued before the `RIFF` header. ffmpeg 8 (the image's version) refuses those ("invalid start code
+  ID3 in RIFF header"), so the song could not be transcoded, measured or read for a cover. Melarka now reads
+  them through a `subfile:` input that starts at the audio.
+- **QQ covers and lyrics work again.** QQ's search answers with no results for every query at times; Melarka
+  now falls back to QQ's older search when that happens.
+- **YouTube trouble stays contained.** One server-wide "YouTube is refusing this server" state, with the same 5, 10, 20
+  minute pauses as channels, is checked by everything that talks to YouTube: while it is on, YouTube calls fail at once
+  instead of running yt-dlp, downloads of YouTube links wait in the queue, and recommendations, channel
+  discovery and video stats stop. Bilibili is not affected. A download link refused by YouTube now answers with
+  the clear YouTube error, not a 500.
+
+### Changed
+
+- **Fewer YouTube requests.** Background yt-dlp runs wait 4 to 7 seconds between each other (searches and plays
+  never wait), a refresh stops at its first refusal, and a video whose stats cannot be read is remembered instead
+  of asked about again at every refresh.
+
+### Added
+
+- **YouTube cookies.** When YouTube asks to "sign in to confirm you're not a bot", a `cookies.txt` of a signed-in
+  session at `<data dir>/youtube-cookies.txt` (or `ytdlp_cookies`) is used by every yt-dlp run. See
+  [Configuration](docs/configuration.md).
+- **iPhone offline-play tests:** playing saved songs offline moves on to the next one, by itself, with the Next
+  button and from the lock screen or car, and for downloaded episodes.
+
 ## [0.2.33] - 2026-12-17
 
 ### Fixed
