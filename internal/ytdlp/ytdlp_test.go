@@ -471,3 +471,78 @@ func TestClientSearchMore(t *testing.T) {
 		t.Errorf("empty query: %v", err)
 	}
 }
+
+// --- Cookies: a signed-in YouTube session beats "confirm you're not a bot". ---
+
+// recorder is a fake yt-dlp that writes its argv, and the content of its
+// --cookies file, to out, then rewrites that file the way yt-dlp does on exit.
+func recorder(t *testing.T, out string) string {
+	return writeScript(t, `#!/bin/sh
+printf '%s\n' "$@" > `+out+`
+while [ $# -gt 0 ]; do
+  if [ "$1" = "--cookies" ]; then cat "$2" >> `+out+`.jar; echo rewritten >> "$2"; echo "$2" > `+out+`.path; fi
+  shift
+done
+echo '{}'
+`)
+}
+
+func TestExecRunnerCookiesArePrivateCopiesRemovedAfterTheRun(t *testing.T) {
+	dir := t.TempDir()
+	jar := filepath.Join(dir, "youtube-cookies.txt")
+	os.WriteFile(jar, []byte("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tabc\n"), 0o600)
+	out := filepath.Join(dir, "argv")
+	r := ExecRunner{Bin: func() string { return recorder(t, out) }, Cookies: jar}
+	if _, err := r.Output(context.Background(), []string{"-J", "ytsearch1:x"}); err != nil {
+		t.Fatal(err)
+	}
+	argv, _ := os.ReadFile(out)
+	if !strings.Contains(string(argv), "--cookies\n") || !strings.Contains(string(argv), "ytsearch1:x") {
+		t.Fatalf("argv: %q", argv)
+	}
+	seen, _ := os.ReadFile(out + ".jar")
+	if !strings.Contains(string(seen), "SID\tabc") {
+		t.Fatalf("yt-dlp saw: %q", seen)
+	}
+	used, _ := os.ReadFile(out + ".path")
+	if strings.TrimSpace(string(used)) == jar {
+		t.Fatal("yt-dlp was given the shared file, which it rewrites on exit")
+	}
+	if _, err := os.Stat(strings.TrimSpace(string(used))); !os.IsNotExist(err) {
+		t.Fatalf("the per-run copy was not removed: %v", err)
+	}
+	if after, _ := os.ReadFile(jar); strings.Contains(string(after), "rewritten") {
+		t.Fatal("the shared cookie file was rewritten")
+	}
+	// Stream gets the same.
+	os.Remove(out)
+	if err := r.Stream(context.Background(), []string{"-J", "x"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if argv, _ := os.ReadFile(out); !strings.Contains(string(argv), "--cookies\n") {
+		t.Fatalf("Stream argv: %q", argv)
+	}
+}
+
+func TestExecRunnerWithoutCookieFileOrWithOwnCookiesAddsNothing(t *testing.T) {
+	dir := t.TempDir()
+	out := filepath.Join(dir, "argv")
+	bin := recorder(t, out)
+	r := ExecRunner{Bin: func() string { return bin }, Cookies: filepath.Join(dir, "missing.txt")}
+	if _, err := r.Output(context.Background(), []string{"-J", "x"}); err != nil {
+		t.Fatal(err)
+	}
+	if argv, _ := os.ReadFile(out); strings.Contains(string(argv), "--cookies") {
+		t.Fatalf("missing file: %q", argv)
+	}
+	jar := filepath.Join(dir, "jar.txt")
+	os.WriteFile(jar, []byte("x"), 0o600)
+	r.Cookies = jar
+	if _, err := r.Output(context.Background(), []string{"--cookies", "/own.txt", "x"}); err != nil {
+		t.Fatal(err)
+	}
+	argv, _ := os.ReadFile(out)
+	if strings.Count(string(argv), "--cookies") != 1 || !strings.Contains(string(argv), "/own.txt") {
+		t.Fatalf("own cookies: %q", argv)
+	}
+}

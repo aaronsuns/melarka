@@ -1,0 +1,33 @@
+{
+ "code": 0,
+ "data": {
+  "song": {
+   "list": [
+    {
+     "songmid": "000sdZNg1W94eK",
+     "songname": "甜蜜蜜",
+     "interval": 211,
+     "albumname": "甜蜜蜜",
+     "albummid": "004ZPwjb3C3I63",
+     "singer": [
+      {
+       "name": "邓丽君"
+      }
+     ]
+    },
+    {
+     "songmid": "001AESo00NFeG6",
+     "songname": "甜蜜蜜 (广场舞版)",
+     "interval": 208,
+     "albumname": "",
+     "albummid": "",
+     "singer": [
+      {
+       "name": "邓丽君"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

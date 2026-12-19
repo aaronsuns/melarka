@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -42,6 +43,38 @@ type ExecRunner struct {
 	// Nice runs yt-dlp through nice(1) at low CPU priority (background work
 	// such as recommendations, so it never competes with playback).
 	Nice bool
+	// Cookies is a Netscape cookies.txt of a signed-in browser session. When the
+	// file exists, every run gets its own private copy as --cookies: yt-dlp
+	// rewrites the file it is given on exit, so parallel runs must never share
+	// one. YouTube asks a server it distrusts to "sign in to confirm you're not
+	// a bot"; a signed-in session is the cure. Calls that bring their own
+	// --cookies (Bilibili's visitor id) are left alone.
+	Cookies string
+}
+
+// withCookies adds the per-run cookie copy to args; cleanup removes it. With no
+// cookie file (or a bad one) it returns args unchanged: cookies only help.
+func (r ExecRunner) withCookies(args []string) ([]string, func()) {
+	none := func() {}
+	if r.Cookies == "" || slices.Contains(args, "--cookies") {
+		return args, none
+	}
+	src, err := os.Open(r.Cookies)
+	if err != nil {
+		return args, none
+	}
+	defer src.Close()
+	tmp, err := os.CreateTemp("", "yt-cookies-*.txt") // 0600
+	if err != nil {
+		return args, none
+	}
+	if _, err := io.Copy(tmp, src); err != nil {
+		tmp.Close()
+		os.Remove(tmp.Name())
+		return args, none
+	}
+	tmp.Close()
+	return append([]string{"--cookies", tmp.Name()}, args...), func() { os.Remove(tmp.Name()) }
 }
 
 // argv is the program and arguments actually executed.
@@ -106,7 +139,8 @@ func killProcessGroup(pid int) error {
 // PyInstaller-bundled process forks a real child process (not an exec'd
 // replacement), and killing only the parent leaves that child running and
 // Wait blocked on it.
-func (r ExecRunner) newCmd(ctx context.Context, args []string) *exec.Cmd {
+func (r ExecRunner) newCmd(ctx context.Context, args []string) (*exec.Cmd, func()) {
+	args, cleanup := r.withCookies(args)
 	argv := r.argv(args)
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -114,11 +148,12 @@ func (r ExecRunner) newCmd(ctx context.Context, args []string) *exec.Cmd {
 	cmd.Cancel = func() error {
 		return killProcessGroup(cmd.Process.Pid)
 	}
-	return cmd
+	return cmd, cleanup
 }
 
 func (r ExecRunner) Output(ctx context.Context, args []string) ([]byte, error) {
-	cmd := r.newCmd(ctx, args)
+	cmd, cleanup := r.newCmd(ctx, args)
+	defer cleanup()
 	var stdout bytes.Buffer
 	stderr := &capBuffer{maxBytes: maxStderrCapture}
 	cmd.Stdout = &stdout
@@ -132,7 +167,8 @@ func (r ExecRunner) Output(ctx context.Context, args []string) ([]byte, error) {
 }
 
 func (r ExecRunner) Stream(ctx context.Context, args []string, onLine func(string)) error {
-	cmd := r.newCmd(ctx, args)
+	cmd, cleanup := r.newCmd(ctx, args)
+	defer cleanup()
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return err

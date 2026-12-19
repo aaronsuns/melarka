@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+
+	"github.com/aaronsuns/lark-server/internal/media"
 )
 
 // FFmpeg implements Imager with the configured ffmpeg. Nice runs it at low
@@ -26,7 +28,7 @@ func (f FFmpeg) command(src string, stream int, dst string, size int) []string {
 		m = "0:" + strconv.Itoa(stream)
 	}
 	vf := fmt.Sprintf("crop='min(iw,ih)':'min(iw,ih)',scale='trunc(min(%d,iw)/2)*2':-2", size)
-	args := []string{bin, "-nostdin", "-v", "error", "-y", "-i", src, "-map", m, "-frames:v", "1",
+	args := []string{bin, "-nostdin", "-v", "error", "-y", "-i", media.InputArg(src), "-map", m, "-frames:v", "1",
 		"-vf", vf, "-pix_fmt", "yuvj420p", "-q:v", "3", "-update", "1", "-f", "image2", "-c:v", "mjpeg", dst}
 	if f.Nice {
 		args = append([]string{"nice", "-n", "10"}, args...)

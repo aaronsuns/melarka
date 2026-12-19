@@ -6,7 +6,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 
 	"github.com/aaronsuns/lark-server/internal/testutil"
 )
@@ -163,5 +165,83 @@ func TestAttachedPicture(t *testing.T) {
 	}
 	if _, ok, err := p.AttachedPicture(context.Background(), plain); err != nil || ok {
 		t.Fatalf("plain: %v %v", ok, err)
+	}
+}
+
+// Some rips are a real WAV with an ID3v2 tag glued in front ("ID3" where RIFF
+// should be). ffprobe's auto-detection picks the wav demuxer for the .wav name
+// and fails with "invalid start code ID3 in RIFF header"; Probe and
+// AttachedPicture must still read the file (seen on 206 files of one library).
+func TestProbeWavWithID3PrefixedHeader(t *testing.T) {
+	dir := t.TempDir()
+	plain := testutil.Sample(t, dir, "plain.wav")
+	raw, err := os.ReadFile(plain)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// ID3v2.3 header: "ID3", version 3.0, no flags, syncsafe size 256, then padding.
+	prefix := append([]byte{'I', 'D', '3', 3, 0, 0, 0, 0, 2, 0}, make([]byte, 256)...)
+	path := filepath.Join(dir, "tagged.wav")
+	if err := os.WriteFile(path, append(prefix, raw...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := FFprobe{Path: "ffprobe"}
+	info, err := p.Probe(context.Background(), path)
+	if err != nil {
+		t.Fatalf("Probe: %v", err)
+	}
+	if info.Codec != "pcm_s16le" || !info.Lossless || info.DurationMS < 1900 || info.DurationMS > 2200 {
+		t.Fatalf("%+v", info)
+	}
+	if _, ok, err := p.AttachedPicture(context.Background(), path); err != nil || ok {
+		t.Fatalf("AttachedPicture: %v %v", ok, err)
+	}
+}
+
+func TestInputArg(t *testing.T) {
+	dir := t.TempDir()
+	mp3 := testutil.Sample(t, dir, "plain.mp3") // a real MP3 may start with ID3 too: never a subfile
+	if got := InputArg(mp3); got != mp3 {
+		t.Fatalf("mp3: %q", got)
+	}
+	wav := testutil.Sample(t, dir, "plain.wav")
+	if got := InputArg(wav); got != wav {
+		t.Fatalf("plain wav: %q", got)
+	}
+	if got := InputArg(filepath.Join(dir, "missing.wav")); got != filepath.Join(dir, "missing.wav") {
+		t.Fatalf("missing: %q", got)
+	}
+	raw, _ := os.ReadFile(wav)
+	tagged := filepath.Join(dir, "a,b: tagged.wav") // commas and colons in the name stay verbatim after ":"
+	os.WriteFile(tagged, append(append([]byte{'I', 'D', '3', 3, 0, 0, 0, 0, 2, 0}, make([]byte, 256)...), raw...), 0o644)
+	if got, want := InputArg(tagged), "subfile,,start,266,end,0,,:"+tagged; got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+	// What the server does with it: decode to FLAC, as the transcoder does.
+	out := filepath.Join(dir, "out.flac")
+	if b, err := exec.Command("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", InputArg(tagged), "-map", "0:a:0", "-c:a", "flac", out).CombinedOutput(); err != nil {
+		t.Fatalf("decode: %v %s", err, b)
+	}
+	if st, err := os.Stat(out); err != nil || st.Size() < 1000 {
+		t.Fatalf("flac: %v %v", st, err)
+	}
+}
+
+// A FIFO must come back untouched at once: opening it would block forever
+// (the loudness timeout test feeds ffmpeg one).
+func TestInputArgIgnoresFIFO(t *testing.T) {
+	fifo := filepath.Join(t.TempDir(), "pipe.wav")
+	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+		t.Skip(err)
+	}
+	done := make(chan string, 1)
+	go func() { done <- InputArg(fifo) }()
+	select {
+	case got := <-done:
+		if got != fifo {
+			t.Fatalf("%q", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("InputArg blocked on a FIFO")
 	}
 }

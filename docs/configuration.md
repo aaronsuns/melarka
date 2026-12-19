@@ -49,6 +49,7 @@ With Docker, put `LARK_ADMIN_PASSWORD` (and any key) in `.env`, which the compos
 | `ffmpeg_path` | `ffmpeg` | ffmpeg binary, looked up on `PATH` unless absolute |
 | `ffprobe_path` | `ffprobe` | ffprobe binary (tags, durations, embedded lyrics) |
 | `ytdlp_path` | `yt-dlp` | yt-dlp binary; an updated copy in `<data dir>/bin/yt-dlp` takes precedence |
+| `ytdlp_cookies` | `<data dir>/youtube-cookies.txt` | a `cookies.txt` (Netscape format) of a signed-in YouTube session; used when the file exists. See "YouTube says to sign in" below |
 | `ytdlp_update_interval` | `24h` | how often Melarka updates yt-dlp by itself, after the update at start (at least `1h`; `0s` = only at start and by the button in Admin → System). Admin → System shows the last result. With it on, three out-of-date-looking YouTube failures in a row also start an update at once (at most one an hour) |
 | `transcode` | | transcoding settings |
 | `transcode.cache_max_bytes` | `21474836480` (20 GiB) | cap on the transcode cache |
@@ -116,6 +117,17 @@ your download jobs.
   Downloading it again adds what is new, keeps songs you added by hand, and fetches nothing twice.
 - YouTube often breaks old yt-dlp versions, so Melarka updates its own copy of yt-dlp in the
   background at every start. An admin can also update it from **Admin → System**.
+
+### YouTube says to sign in
+
+Sometimes YouTube answers a server with "Sign in to confirm you're not a bot" (a search or a
+download fails, and downloads pause for a while: 5, 10, 20 minutes). Updating yt-dlp does not help;
+a signed-in session does. Export your YouTube cookies from a browser that is signed in (a
+`cookies.txt` in Netscape format, for example with yt-dlp's `--cookies-from-browser chrome
+--cookies youtube-cookies.txt`), put the file at `<data dir>/youtube-cookies.txt` (or point
+`ytdlp_cookies` at it) and keep it private (`chmod 600`). Melarka picks it up on the next call, no
+restart. Use an account you can afford to lose: Google may flag a server using a session.
+Each yt-dlp run gets its own copy of the file, since yt-dlp rewrites the one it is given.
 
 ## For you
 

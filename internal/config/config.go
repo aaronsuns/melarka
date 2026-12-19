@@ -159,6 +159,10 @@ type Config struct {
 	FFmpegPath    string `yaml:"ffmpeg_path"`
 	FFprobePath   string `yaml:"ffprobe_path"`
 	YtDlpPath     string `yaml:"ytdlp_path"`
+	// YtDlpCookies is a cookies.txt of a signed-in YouTube session, for when
+	// YouTube says "Sign in to confirm you're not a bot". Empty means
+	// <data dir>/youtube-cookies.txt; a missing file means no cookies.
+	YtDlpCookies string `yaml:"ytdlp_cookies"`
 	// YtDlpUpdateInterval is how often the server updates yt-dlp by itself
 	// (YouTube breaks old releases within weeks): default 24h, at least 1h;
 	// 0 = only at start and by the admin's button (write "0s" in YAML).
@@ -208,7 +212,16 @@ type Config struct {
 	VideoSources []string `yaml:"-"`
 }
 
-func (c Config) DBPath() string   { return filepath.Join(c.DataDir, "lark.db") }
+func (c Config) DBPath() string { return filepath.Join(c.DataDir, "lark.db") }
+
+// YouTubeCookiesFile is where yt-dlp's YouTube cookies are read from.
+func (c Config) YouTubeCookiesFile() string {
+	if c.YtDlpCookies != "" {
+		return c.YtDlpCookies
+	}
+	return filepath.Join(c.DataDir, "youtube-cookies.txt")
+}
+
 func (c Config) CacheDir() string { return filepath.Join(c.DataDir, "cache") }
 
 func (c Config) ChannelsRoot() string {

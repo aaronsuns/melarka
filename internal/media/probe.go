@@ -59,7 +59,7 @@ type probeOut struct {
 
 func (p FFprobe) probeJSON(ctx context.Context, path string) (probeOut, error) {
 	out, err := exec.CommandContext(ctx, p.Path, "-v", "error", "-print_format", "json",
-		"-show_format", "-show_streams", path).Output()
+		"-show_format", "-show_streams", InputArg(path)).Output()
 	if err != nil {
 		return probeOut{}, fmt.Errorf("ffprobe: %w", withStderr(err))
 	}

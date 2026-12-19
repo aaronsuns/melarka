@@ -522,3 +522,41 @@ func TestQQSongs(t *testing.T) {
 		}
 	}
 }
+
+// QQ answers req.code 2001 with an empty list for every musicu query at times
+// (recorded 2026-12-19); Songs must then fall back to the legacy search.
+func TestQQSongsFallsBackToLegacyWhenMusicuRefuses(t *testing.T) {
+	f := newFakeSite(t, map[string]reply{
+		"/cgi-bin/musicu.fcg": {raw: `{"code":0,"req":{"code":2001,"data":{"body":{"song":{"list":[]}}}}}`},
+		"/legacy/search":      {fixture: "qq_search_legacy"},
+	})
+	p := &QQ{HTTP: f.Client(), SearchURL: f.URL + "/cgi-bin/musicu.fcg", LegacyURL: f.URL + "/legacy/search"}
+	songs, err := p.Songs(context.Background(), "甜蜜蜜 邓丽君")
+	if err != nil || len(songs) != 2 {
+		t.Fatalf("%+v %v", songs, err)
+	}
+	s := songs[0]
+	if s.ID != "000sdZNg1W94eK" || s.Title != "甜蜜蜜" || s.Artist != "邓丽君" || s.DurationS != 211 || s.AlbumMID != "004ZPwjb3C3I63" {
+		t.Fatalf("%+v", s)
+	}
+}
+
+func TestQQSongsReportsBothErrorsWhenBothFail(t *testing.T) {
+	f := newFakeSite(t, map[string]reply{
+		"/cgi-bin/musicu.fcg": {raw: `{"code":0,"req":{"code":2001}}`},
+		"/legacy/search":      {code: 500, raw: "oops"},
+	})
+	p := &QQ{HTTP: f.Client(), SearchURL: f.URL + "/cgi-bin/musicu.fcg", LegacyURL: f.URL + "/legacy/search"}
+	_, err := p.Songs(context.Background(), "x")
+	if err == nil || !strings.Contains(err.Error(), "2001") || !strings.Contains(err.Error(), "legacy") {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestQQSongsNoFallbackWhenSearchURLIsOverridden(t *testing.T) {
+	f := newFakeSite(t, map[string]reply{"/cgi-bin/musicu.fcg": {raw: `{"code":0,"req":{"code":2001}}`}})
+	p := &QQ{HTTP: f.Client(), SearchURL: f.URL + "/cgi-bin/musicu.fcg"}
+	if _, err := p.Songs(context.Background(), "x"); err == nil || strings.Contains(err.Error(), "legacy") {
+		t.Fatalf("%v", err)
+	}
+}

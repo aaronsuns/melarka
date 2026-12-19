@@ -14,7 +14,16 @@ import (
 //	{"comm":{"ct":19,"cv":1859,"uin":"0"},"req":{"method":"DoSearchForQQMusicDesktop",
 //	"module":"music.search.SearchCgiService","param":{"grp":1,"num_per_page":10,
 //	"page_num":1,"query":"<title artist>","search_type":0}}}
-//	→ req.data.body.song.list[]  (the old c.y.qq.com/soso client_search_cp answers HTTP 500)
+//	→ req.data.body.song.list[]
+//
+// QQ flips this endpoint between working and answering req.code 2001 with an
+// empty list for every query (recorded 2026-12-19; the legacy one answered
+// HTTP 500 on 2026-10-01 and worked again on 2026-12-19). So when the musicu
+// call fails, Songs falls back to the legacy search, unsigned:
+//
+//	GET {LegacyURL}?w=<title artist>&format=json&n=10&p=1  (default
+//	https://c.y.qq.com/soso/fcgi-bin/client_search_cp)
+//	→ data.song.list[] {songmid, songname, singer[].name, interval, albumname, albummid}
 //
 // Lyrics:
 //
@@ -28,7 +37,10 @@ import (
 type QQ struct {
 	HTTP      HTTPDoer // default: a client with a 10 s timeout
 	SearchURL string   // default "https://u.y.qq.com/cgi-bin/musicu.fcg"
-	LyricURL  string   // default "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg"
+	// LegacyURL is the fallback search. Empty means the default, except when
+	// SearchURL is overridden (a test fake): then there is no fallback.
+	LegacyURL string
+	LyricURL  string // default "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg"
 }
 
 func (*QQ) Name() string { return "qq" }
@@ -38,6 +50,16 @@ func (p *QQ) searchURL() string {
 		return "https://u.y.qq.com/cgi-bin/musicu.fcg"
 	}
 	return p.SearchURL
+}
+
+func (p *QQ) legacyURL() string {
+	switch {
+	case p.LegacyURL != "":
+		return p.LegacyURL
+	case p.SearchURL == "":
+		return "https://c.y.qq.com/soso/fcgi-bin/client_search_cp"
+	}
+	return ""
 }
 
 func (p *QQ) lyricURL() string {

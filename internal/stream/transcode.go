@@ -14,11 +14,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/aaronsuns/lark-server/internal/media"
 	"golang.org/x/sync/singleflight"
 )
 
 func FFmpegArgs(src, dst string, p Plan) []string {
-	args := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", src,
+	args := []string{"-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", media.InputArg(src),
 		"-map", "0:a:0", "-vn", "-map_metadata", "-1"}
 	switch p.Codec {
 	case "aac":

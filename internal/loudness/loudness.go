@@ -20,6 +20,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/aaronsuns/lark-server/internal/media"
 )
 
 // Result is one measurement: integrated loudness in LUFS and true peak in
@@ -55,7 +57,7 @@ func (f FFmpeg) Measure(ctx context.Context, path string) (Result, error) {
 		return Result{}, fmt.Errorf("%w: %v", ErrTransient, err)
 	}
 	name := f.Path
-	args := []string{"-nostdin", "-hide_banner", "-nostats", "-i", path,
+	args := []string{"-nostdin", "-hide_banner", "-nostats", "-i", media.InputArg(path),
 		"-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"}
 	if f.Nice {
 		if _, err := exec.LookPath("nice"); err != nil {
