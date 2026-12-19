@@ -18,6 +18,15 @@ actor AsyncSemaphore {
     }
 }
 
+/// The outcome of one favorites sync.
+struct SyncReport: Equatable {
+    enum Outcome: Equatable { case notOnWiFi, listFailed, done }
+    var date: Date
+    var outcome: Outcome
+    var listed = 0, cached = 0
+    var skippedNetwork = 0, skippedNoRoom = 0, skippedFull = 0
+}
+
 /// One user's offline cache: `Library/Caches/lark/<userId>/`.
 ///
 /// - `files/<id>.<ext>`: the audio, always the `high` tier (AAC 256k, the web's `OFFLINE_QUALITY`).
@@ -57,9 +66,23 @@ actor AsyncSemaphore {
     static let bytesPerSecond: Int64 = 32_000
     private static let log = Logger(subsystem: BuildInfo.bundleID, category: "cache")
 
-    /// `Library/Caches/lark`; a user's cache is the `<userId>` folder in it.
+    /// `Library/Application Support/lark-cache`; a user's cache is the `<server>/<userId>` folder in it. Not
+    /// `Library/Caches`: iOS empties that folder whenever the phone is short of space, which left the offline
+    /// player with no songs while the (Application Support) episodes were still there. The cache has its own
+    /// cap and eviction, and is excluded from backup.
     static func defaultRoot() -> URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("lark", isDirectory: true)
+        let fm = FileManager.default
+        let root = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("lark-cache", isDirectory: true)
+        migrateLegacyRoot(from: fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("lark", isDirectory: true), to: root)
+        return root
+    }
+
+    /// Songs cached by 0.2.33 and earlier sit in `Library/Caches/lark`: moved once, so an update loses nothing.
+    nonisolated static func migrateLegacyRoot(from old: URL, to new: URL) {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: old.path), !fm.fileExists(atPath: new.path) else { return }
+        try? fm.createDirectory(at: new.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.moveItem(at: old, to: new)
     }
 
     let root: URL
@@ -93,6 +116,10 @@ actor AsyncSemaphore {
     var usedBytes: Int64 { entries.values.reduce(0) { $0 + $1.bytes } }
     var favoriteBytes: Int64 { entries.values.reduce(0) { $0 + ($1.favorite ? $1.bytes : 0) } }
     var isDownloading: Bool { !inFlight.isEmpty }
+    /// Favorites whose audio is on the phone: what the offline player can play.
+    var cachedFavoriteCount: Int { entries.values.filter(\.favorite).count }
+    /// What the last favorites sync did, for Settings: it is how a cache that stays empty explains itself.
+    var lastSync: SyncReport?
 
     private var indexURL: URL { root.appendingPathComponent("index.json") }
     private var filesDir: URL { root.appendingPathComponent("files", isDirectory: true) }
@@ -257,8 +284,8 @@ actor AsyncSemaphore {
 
     nonisolated static func volumeFreeBytes() -> Int64? {
         let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
-        return (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForOpportunisticUsageKey]))?
-            .volumeAvailableCapacityForOpportunisticUsage
+        return (try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+            .volumeAvailableCapacityForImportantUsage
     }
 
     /// ENOSPC in any of its forms, also as an underlying error.

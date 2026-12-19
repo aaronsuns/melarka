@@ -20,19 +20,25 @@ import os
         self.api = api; self.cache = cache; self.network = network
     }
 
+    private var report = SyncReport(date: Date(), outcome: .done)
+
     private var onWiFi: Bool { network.answered && network.isOnline && !network.isExpensive }
 
     /// Returns when every download it started has finished (or been skipped).
     func run() async {
-        guard onWiFi, api.token != nil, !Task.isCancelled else { return }
+        guard api.token != nil, !Task.isCancelled else { return }
+        guard onWiFi else { cache.lastSync = SyncReport(date: Date(), outcome: .notOnWiFi); return }
+        report = SyncReport(date: Date(), outcome: .done)
         let favorites: [(Track, JSONValue)]
         do {
             favorites = try await api.favorites()
         } catch {
             Self.log.error("favorites list failed: \(String(describing: error), privacy: .public)")
+            cache.lastSync = SyncReport(date: Date(), outcome: .listFailed)
             return    // a failed list is not "no favorites": the flags stay as they are
         }
         guard !Task.isCancelled else { return }
+        report.listed = favorites.count
         cache.setFavorites(Set(favorites.map(\.0.id)))
         cache.refresh(favorites)
         cache.resetOutOfSpace()        // space may have been freed since the last sync
@@ -45,6 +51,8 @@ import os
         } onCancel: {
             for t in own { t.cancel() }
         }
+        report.cached = cache.cachedFavoriteCount
+        cache.lastSync = report
         // Covers of favorites cached before covers were kept (a download fetches its own), one at a time.
         for id in cache.missingCovers(favorites.map(\.0.id)) {
             guard onWiFi, !Task.isCancelled, !cache.outOfSpace else { break }
@@ -60,8 +68,11 @@ import os
     /// Asked when a download gets its slot: still on Wi-Fi, no out-of-space error yet, and room for it beside
     /// the favorites already cached and those downloading now, under 90% of the cap and on the volume.
     private func mayStart(_ t: Track) -> Bool {
-        guard onWiFi, !Task.isCancelled, !cache.outOfSpace else { return false }
+        guard onWiFi, !Task.isCancelled else { report.skippedNetwork += 1; return false }
+        guard !cache.outOfSpace else { report.skippedNoRoom += 1; return false }
         let need = Int64(cache.activeDownloads + 1) * CacheStore.estimatedBytes(t)
-        return cache.favoriteBytes + need <= Int64(Double(cache.capBytes) * Self.fill) && cache.hasRoom(for: need)
+        guard cache.favoriteBytes + need <= Int64(Double(cache.capBytes) * Self.fill) else { report.skippedFull += 1; return false }
+        guard cache.hasRoom(for: need) else { report.skippedNoRoom += 1; return false }
+        return true
     }
 }
