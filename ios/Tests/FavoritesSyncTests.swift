@@ -171,6 +171,39 @@ final class FavoritesSyncTests: CacheTestCase {
         try await Task.sleep(nanoseconds: 100_000_000)
         XCTAssertEqual(api.downloadCalls.sorted(), [1, 3, 4])          // 1 (the lookahead's) still came; 2 (the sync's) did not
     }
+
+    // The report is how a phone whose cache stays empty says why (Settings shows it).
+    func testReportSaysWhyNothingWasDownloadedWhenTheVolumeIsFull() async throws {
+        api.favoritesAnswer = [trackModel(1), trackModel(2)]
+        cache.freeBytes = { 10 << 20 }                                     // under the 500 MB reserve
+        await sync.run()
+        XCTAssertEqual(api.downloadCalls, [])
+        let r = try XCTUnwrap(cache.lastSync)
+        XCTAssertEqual(r.outcome, .done)
+        XCTAssertEqual(r.listed, 2); XCTAssertEqual(r.cached, 0); XCTAssertEqual(r.skippedNoRoom, 2)
+    }
+
+    func testReportCountsCachedFavoritesAndFullCap() async throws {
+        api.favoritesAnswer = [trackModel(1), trackModel(2)]
+        await sync.run()
+        XCTAssertEqual(cache.lastSync?.cached, 2)
+        XCTAssertEqual(cache.cachedFavoriteCount, 2)
+        cache.capBytes = 1                                                  // evicts both, and nothing fits any more
+        api.favoritesAnswer = [trackModel(1), trackModel(2), trackModel(3)]
+        await sync.run()
+        XCTAssertEqual(cache.lastSync?.skippedFull, 3)
+        XCTAssertEqual(cache.lastSync?.cached, 0)
+    }
+
+    func testReportNoWiFiAndListFailure() async throws {
+        network.isExpensive = true
+        await sync.run()
+        XCTAssertEqual(cache.lastSync?.outcome, .notOnWiFi)
+        network.isExpensive = false
+        api.favoritesError = LarkError.http(status: 502, code: nil)
+        await sync.run()
+        XCTAssertEqual(cache.lastSync?.outcome, .listFailed)
+    }
 }
 
 /// Low Data Mode counts as expensive.
@@ -181,4 +214,5 @@ final class NetworkStatusTests: XCTestCase {
         XCTAssertEqual(PathNetworkStatus.classify(satisfied: true, expensive: true, constrained: false).expensive, true)
         XCTAssertEqual(PathNetworkStatus.classify(satisfied: false, expensive: false, constrained: false).online, false)
     }
+
 }

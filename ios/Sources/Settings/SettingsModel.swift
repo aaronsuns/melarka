@@ -36,6 +36,24 @@ import Foundation
         return String(localized: "Used \(used) / limit \(cap)")
     }
 
+    /// "Offline songs: 12 of 480 favorites", then why the rest are missing (the last sync's own account).
+    var offlineSongsText: String {
+        guard let store = services.cacheStore else { return "" }
+        let n = store.cachedFavoriteCount
+        guard let r = store.lastSync else { return String(localized: "Offline songs: \(n) favorites. No sync yet.") }
+        switch r.outcome {
+        case .notOnWiFi: return String(localized: "Offline songs: \(n) favorites. The last sync found no Wi‑Fi.")
+        case .listFailed: return String(localized: "Offline songs: \(n) favorites. The last sync could not reach the server.")
+        case .done:
+            var why: [String] = []
+            if r.skippedNoRoom > 0 { why.append(String(localized: "the phone is short of space")) }
+            if r.skippedFull > 0 { why.append(String(localized: "the cache limit is full")) }
+            if r.skippedNetwork > 0 { why.append(String(localized: "Wi‑Fi was lost")) }
+            let base = String(localized: "Offline songs: \(n) of \(r.listed) favorites.")
+            return why.isEmpty ? base : base + " " + why.joined(separator: ", ").capitalizedFirst + "."
+        }
+    }
+
     var episodesAvailable: Bool { services.episodeCache != nil }
 
     /// "Used 300 MB / limit 2 GB" for downloaded episodes; signed out, only the cap.
@@ -80,8 +98,12 @@ import Foundation
     }
 
     func syncNow() {
-        services.syncFavorites()
         message = String(localized: "Syncing favorites (downloads only on Wi‑Fi)")
+        Task { [weak self] in
+            await self?.services.syncFavoritesNow()
+            self?.refresh()
+            self?.objectWillChange.send()      // the "offline songs" line reads the sync's report
+        }
     }
 
     func clearCache() {
@@ -106,4 +128,8 @@ import Foundation
     func changeServer() async {
         await services.changeServer()
     }
+}
+
+private extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

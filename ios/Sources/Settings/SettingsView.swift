@@ -22,6 +22,7 @@ struct SettingsView: View {
                 }
                 Section {
                     LabeledContent("Cache", value: model.usageText)
+                    if model.signedIn { Text(model.offlineSongsText).font(.footnote).foregroundStyle(.secondary) }
                     Picker("Cache Limit", selection: Binding(get: { model.capGB }, set: { model.setCap($0) })) {
                         ForEach(SettingsModel.capChoices, id: \.self) { Text(verbatim: "\($0) GB").tag($0) }
                     }
