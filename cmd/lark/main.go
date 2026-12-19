@@ -145,8 +145,19 @@ func run(log *slog.Logger) error {
 	// Every yt-dlp call reports to ytHealth, which Admin → System reads.
 	ytHealth := &ytdlp.Health{}
 	observed := func(r ytdlp.ExecRunner) ytdlp.Runner { return ytdlp.ObservedRunner{Runner: r, Health: ytHealth} }
-	ytClient := &ytdlp.Client{Runner: observed(ytdlp.ExecRunner{Bin: ytBin, Cookies: cfg.YouTubeCookiesFile()}), CacheDir: filepath.Join(cfg.CacheDir(), "yt-dlp"), Bili: &ytdlp.BiliVisitor{}}
-	downloads := &download.Service{DB: d, YT: ytClient, Library: libStore, Scans: scans, Log: log, Workers: 2,
+	// One breaker for the whole server: when YouTube pushes back, every YouTube
+	// yt-dlp call (searches, downloads, previews, background work) fails at
+	// once until it closes. Background runners also keep a gap between runs.
+	ytBreaker := &ytdlp.Breaker{}
+	guarded := func(r ytdlp.ExecRunner, background bool) ytdlp.Runner {
+		br := ytdlp.BreakerRunner{Runner: observed(r), Breaker: ytBreaker}
+		if background {
+			br.MinGap, br.Jitter = ytdlp.BackgroundGap, ytdlp.BackgroundJitter
+		}
+		return br
+	}
+	ytClient := &ytdlp.Client{Runner: guarded(ytdlp.ExecRunner{Bin: ytBin, Cookies: cfg.YouTubeCookiesFile()}, false), CacheDir: filepath.Join(cfg.CacheDir(), "yt-dlp"), Bili: &ytdlp.BiliVisitor{}}
+	downloads := &download.Service{DB: d, YT: ytClient, Breaker: ytBreaker, Library: libStore, Scans: scans, Log: log, Workers: 2,
 		MinFree: int64(cfg.Downloads.MinFreeGB) << 30}
 	downloadsDone := make(chan struct{})
 	go func() {
@@ -233,9 +244,9 @@ func run(log *slog.Logger) error {
 	go func() { defer close(metaDone); downloads.RunMetaBackfill(ctx, srv.SearchGate()) }()
 	recsDone := make(chan struct{})
 	if cfg.Recommendations.Enabled {
-		recs := &recommend.Service{DB: d, Library: libStore, Gate: srv.SearchGate(), Sources: srv.VideoSources, Log: log, RefreshAt: cfg.Recommendations.RefreshAt,
+		recs := &recommend.Service{Breaker: ytBreaker, DB: d, Library: libStore, Gate: srv.SearchGate(), Sources: srv.VideoSources, Log: log, RefreshAt: cfg.Recommendations.RefreshAt,
 			// Its own niced yt-dlp (same binary), so background work never competes with playback.
-			YT: &ytdlp.Client{Runner: observed(ytdlp.ExecRunner{Bin: ytBin, Nice: true, Cookies: cfg.YouTubeCookiesFile()}), CacheDir: ytClient.CacheDir}}
+			YT: &ytdlp.Client{Runner: guarded(ytdlp.ExecRunner{Bin: ytBin, Nice: true, Cookies: cfg.YouTubeCookiesFile()}, true), CacheDir: ytClient.CacheDir}}
 		if lastfmClient != nil {
 			recs.LastFM = lastfmClient
 		}
@@ -247,9 +258,9 @@ func run(log *slog.Logger) error {
 	}
 	channelsDone := make(chan struct{})
 	if cfg.Channels.Enabled {
-		ch := &channels.Service{DB: d, Feeds: &channels.FeedClient{BaseURL: cfg.YouTubeFeedURL}, Gate: srv.SearchGate(), Sources: srv.VideoSources,
+		ch := &channels.Service{Breaker: ytBreaker, DB: d, Feeds: &channels.FeedClient{BaseURL: cfg.YouTubeFeedURL}, Gate: srv.SearchGate(), Sources: srv.VideoSources,
 			// Its own niced yt-dlp (same binary), like recommendations: episodes never compete with playback.
-			YT:   &ytdlp.Client{Runner: observed(ytdlp.ExecRunner{Bin: ytBin, Nice: true, Cookies: cfg.YouTubeCookiesFile()}), CacheDir: ytClient.CacheDir},
+			YT:   &ytdlp.Client{Runner: guarded(ytdlp.ExecRunner{Bin: ytBin, Nice: true, Cookies: cfg.YouTubeCookiesFile()}, true), CacheDir: ytClient.CacheDir},
 			Root: cfg.ChannelsRoot(), PollInterval: cfg.Channels.PollInterval, KeepDays: cfg.Channels.KeepDays,
 			InitialBackfill: cfg.Channels.InitialBackfill, MaxBytes: int64(cfg.Channels.MaxGB) << 30,
 			RefreshAt: cfg.Recommendations.RefreshAt, Log: log}

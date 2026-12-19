@@ -55,10 +55,15 @@ var ytTimeout = 90 * time.Second
 const visibleFor = `(e.kind='video' OR (e.kind='short' AND f.include_shorts=1) OR (e.kind='replay' AND f.include_live=1))`
 
 type Service struct {
-	DB    *sql.DB
-	YT    YouTube
-	Feeds Feeds
-	Gate  Gate // nil: yt-dlp runs directly (tests)
+	// Breaker is the server-wide YouTube push-back state (ytdlp.Breaker),
+	// shared with every other YouTube caller; nil in tests that don't need it.
+	// While it is open nothing here claims or polls; the worker's own, longer
+	// cooldown below stays on top of it.
+	Breaker *ytdlp.Breaker
+	DB      *sql.DB
+	YT      YouTube
+	Feeds   Feeds
+	Gate    Gate // nil: yt-dlp runs directly (tests)
 	// Sources says whether YouTube is on (nil: on). Off, the poller, the
 	// discovery refresh and the episode worker idle; what is stored stays.
 	Sources ytdlp.SourceGate

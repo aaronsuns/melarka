@@ -87,6 +87,9 @@ func (s *Service) step(ctx context.Context) (time.Duration, error) {
 	if !ytdlp.SourceOn(ctx, s.Sources, ytdlp.SourceYouTube) { // built from YouTube Mixes
 		return sourceOffWait, nil
 	}
+	if d := s.Breaker.OpenFor(); d > 0 { // YouTube pushed back: start nothing until it closes
+		return min(max(d, time.Second), idleMax), nil
+	}
 	backoff := orDur(s.ErrBackoff, defaultBack)
 	at := s.RefreshAt
 	if at == "" {

@@ -157,6 +157,9 @@ func (s *Service) discover(ctx context.Context, userID int64, budgeted bool) err
 			}
 			failed, lastErr = failed+1, err
 			s.log().Warn("channels: discovery mix", "video", sd.video, "err", err)
+			if errors.Is(err, ytdlp.ErrYouTubeBlocked) {
+				break // YouTube pushed back: the other seeds would only be refused too
+			}
 			continue
 		}
 		mixes = append(mixes, seedMix{seedVideo: sd.video, weight: 1, videos: mix})

@@ -89,6 +89,10 @@ type Service struct {
 	// Sources says whether YouTube is on (nil: on); off, the worker idles.
 	Sources ytdlp.SourceGate
 	Gate    Gate // nil: yt-dlp runs directly (tests)
+	// Breaker is the server-wide YouTube push-back state (nil: none). While
+	// it is open no refresh starts, a running one stops, and no daily lookup
+	// budget is spent on a call that would be refused.
+	Breaker *ytdlp.Breaker
 	Log     *slog.Logger
 	Now     func() time.Time
 
@@ -145,6 +149,14 @@ func (s *Service) log() *slog.Logger {
 }
 
 // low runs one yt-dlp call through the gate with its own timeout.
+// blocked is ErrYouTubeBlocked while the breaker is open, else nil.
+func (s *Service) blocked() error {
+	if s.Breaker.OpenFor() > 0 {
+		return ytdlp.ErrYouTubeBlocked
+	}
+	return nil
+}
+
 func (s *Service) low(ctx context.Context, fn func(ctx context.Context) error) error {
 	run := func(ctx context.Context) error {
 		ctx, cancel := context.WithTimeout(ctx, ytTimeout)

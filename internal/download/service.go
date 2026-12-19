@@ -55,6 +55,10 @@ type Service struct {
 	// Sources says which video sources are on (nil: YouTube only). A job
 	// whose source is off fails with lark:source_disabled, without yt-dlp.
 	Sources ytdlp.SourceGate
+	// Breaker is the server-wide YouTube push-back state (nil: none). While
+	// it is open the workers take only Bilibili jobs and leave YouTube ones
+	// queued (not failed) until it closes.
+	Breaker *ytdlp.Breaker
 
 	initOnce sync.Once
 	kick     chan struct{}
@@ -341,7 +345,8 @@ func (s *Service) Run(ctx context.Context) {
 func (s *Service) worker(ctx context.Context) {
 	for ctx.Err() == nil {
 		s.mu.Lock()
-		j, ok, err := s.claim(ctx)
+		pause := s.Breaker.OpenFor()
+		j, ok, err := s.claim(ctx, pause > 0)
 		var jctx context.Context
 		if ok {
 			var cancel context.CancelFunc
@@ -356,13 +361,22 @@ func (s *Service) worker(ctx context.Context) {
 			select {
 			case <-ctx.Done():
 			case <-s.kick:
-			case <-time.After(idlePoll):
+			case <-time.After(idleWait(pause)):
 			}
 			continue
 		}
 		s.Kick() // another idle worker may take the next queued job
 		s.process(ctx, jctx, j)
 	}
+}
+
+// idleWait is how long an idle worker sleeps: idlePoll, or until the YouTube
+// breaker closes when that comes sooner (YouTube jobs are waiting for it).
+func idleWait(pause time.Duration) time.Duration {
+	if pause > 0 && pause < idlePoll {
+		return pause + time.Second
+	}
+	return idlePoll
 }
 
 // process runs one claimed job to its end state. runCtx is Run's ctx (for
@@ -432,6 +446,11 @@ func (s *Service) process(runCtx, jctx context.Context, j Job) {
 	if err != nil {
 		switch {
 		case runCtx.Err() != nil:
+		case errors.Is(err, ytdlp.ErrYouTubeBlocked):
+			// Refused without a run (the breaker opened after the claim): back
+			// to the queue, not a failure; claims skip YouTube while it is open.
+			s.cleanup(runCtx, lib, destNoExt, true)
+			final = StatusQueued
 		case s.wasCancelled(j.ID):
 			s.cleanup(runCtx, lib, destNoExt, true)
 			final = StatusCancelled

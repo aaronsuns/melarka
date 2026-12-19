@@ -57,6 +57,9 @@ func (s *Service) Refresh(ctx context.Context, userID int64) error {
 		if err != nil {
 			tried, failed, lastErr = tried+1, failed+1, err
 			s.log().Warn("recommendations: seed video", "track", sd.TrackID, "err", err)
+			if errors.Is(err, ytdlp.ErrYouTubeBlocked) {
+				return err // YouTube pushed back: stop here, the next refresh starts when it has closed
+			}
 		}
 		if vid != "" {
 			seedVideos[vid] = true
@@ -70,6 +73,9 @@ func (s *Service) Refresh(ctx context.Context, userID int64) error {
 			if err != nil {
 				failed, lastErr = failed+1, err
 				s.log().Warn("recommendations: mix", "video", vid, "err", err)
+				if errors.Is(err, ytdlp.ErrYouTubeBlocked) {
+					return err
+				}
 			}
 			for pos, v := range mix {
 				sugg = append(sugg, suggestion{seed: i, video: v, pos: pos})
@@ -179,6 +185,9 @@ func (s *Service) searchVideo(ctx context.Context, userID int64, q string) (ytdl
 	case err == nil && !id.Valid && now.Sub(time.Unix(at, 0)) < missRetry:
 		return ytdlp.Video{}, false, nil
 	case err != nil && !errors.Is(err, sql.ErrNoRows):
+		return ytdlp.Video{}, false, err
+	}
+	if err := s.blocked(); err != nil {
 		return ytdlp.Video{}, false, err
 	}
 	ok, err := s.spend(ctx, userID, "other_searches", otherSearchesDay)

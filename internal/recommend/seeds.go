@@ -244,6 +244,9 @@ func (s *Service) seedVideo(ctx context.Context, userID int64, sd Seed) (string,
 	if q == "" {
 		return "", nil
 	}
+	if err := s.blocked(); err != nil {
+		return "", err
+	}
 	ok, err := s.spend(ctx, userID, "seed_searches", seedSearchesDay)
 	if err != nil || !ok {
 		return "", err

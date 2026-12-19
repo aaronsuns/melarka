@@ -151,3 +151,19 @@ func TestNextNightly(t *testing.T) {
 		}
 	}
 }
+
+// With the YouTube breaker open the worker starts no refresh (it waits for
+// the breaker instead of re-running into the refusal).
+func TestStepWaitsWhileBreakerOpen(t *testing.T) {
+	e := newEnv(t)
+	br := &ytdlp.Breaker{Now: e.clock.Now}
+	e.svc.Breaker = br
+	br.Trip()
+	wait, err := e.svc.step(context.Background())
+	if err != nil || wait < time.Minute {
+		t.Fatalf("step = %s, %v", wait, err)
+	}
+	if s, m := e.yt.calls(); len(s)+len(m) != 0 {
+		t.Fatalf("yt-dlp asked while open: %v %v", s, m)
+	}
+}

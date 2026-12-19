@@ -165,10 +165,15 @@ func (s *Service) list(ctx context.Context, userID int64, all bool, limit int) (
 
 // claim atomically moves the oldest queued job to downloading. ok is false
 // when the queue is empty.
-func (s *Service) claim(ctx context.Context) (j Job, ok bool, err error) {
+func (s *Service) claim(ctx context.Context, skipYouTube bool) (j Job, ok bool, err error) {
 	var id int64
+	// With the YouTube breaker open only Bilibili jobs (BV + 10 characters) are taken.
+	only := ""
+	if skipYouTube {
+		only = " AND substr(video_id,1,2)='BV' AND length(video_id)=12"
+	}
 	err = s.DB.QueryRowContext(ctx, `UPDATE downloads SET status='downloading', progress=0, error='', updated_at=?
-		WHERE id=(SELECT id FROM downloads WHERE status='queued' ORDER BY created_at, id LIMIT 1) AND status='queued'
+		WHERE id=(SELECT id FROM downloads WHERE status='queued'`+only+` ORDER BY created_at, id LIMIT 1) AND status='queued'
 		RETURNING id`, s.now().Unix()).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Job{}, false, nil

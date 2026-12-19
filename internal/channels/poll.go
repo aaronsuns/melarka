@@ -53,6 +53,9 @@ func (s *Service) pollStep(ctx context.Context) time.Duration {
 	if !s.youtubeOn(ctx) {
 		return sourceOffWait
 	}
+	if d := s.Breaker.OpenFor(); d > 0 { // YouTube pushed back: read nothing until it has closed
+		return min(d+time.Second, pollIdleMax)
+	}
 	now := s.now().Unix()
 	var id string
 	var next int64

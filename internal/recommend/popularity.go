@@ -7,6 +7,8 @@ import (
 	"math"
 	"sort"
 	"time"
+
+	"github.com/aaronsuns/lark-server/internal/ytdlp"
 )
 
 const (
@@ -85,6 +87,9 @@ func (s *Service) videoStats(ctx context.Context, userID int64, id string, now t
 		s.log().Warn("recommendations: read video stats", "video", id, "err", err)
 		return 0, 0
 	}
+	if s.blocked() != nil {
+		return 0, 0
+	}
 	if ok, err := s.spend(ctx, userID, "stats_lookups", statsLookupsDay); err != nil || !ok {
 		return 0, 0
 	}
@@ -95,6 +100,14 @@ func (s *Service) videoStats(ctx context.Context, userID int64, id string, now t
 	})
 	if err != nil {
 		s.log().Warn("recommendations: video stats", "video", id, "err", err)
+		if !ytdlp.PushBack(err) && ctx.Err() == nil {
+			// A video YouTube will not describe (unavailable, odd): remember the
+			// miss (0 counts = unknown) so the next refresh does not ask again.
+			if _, err := s.DB.ExecContext(ctx, `INSERT INTO video_stats(video_id,view_count,like_count,fetched_at) VALUES (?,0,0,?)
+				ON CONFLICT(video_id) DO UPDATE SET view_count=0, like_count=0, fetched_at=excluded.fetched_at`, id, now.Unix()); err != nil {
+				s.log().Warn("recommendations: store video stats miss", "video", id, "err", err)
+			}
+		}
 		return 0, 0
 	}
 	if _, err := s.DB.ExecContext(ctx, `INSERT INTO video_stats(video_id,view_count,like_count,fetched_at) VALUES (?,?,?,?)

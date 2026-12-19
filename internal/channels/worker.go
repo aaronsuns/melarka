@@ -96,7 +96,7 @@ func (s *Service) workStep(ctx context.Context) time.Duration {
 func (s *Service) coolingFor() time.Duration {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.coolUntil.Sub(s.now())
+	return max(s.coolUntil.Sub(s.now()), s.Breaker.OpenFor())
 }
 
 // pushedBack starts (or doubles) the cooldown and returns its length.
@@ -276,7 +276,14 @@ func (s *Service) requeuePushedBack(ctx context.Context, c claimed, cause error)
 		WHERE video_id=? AND kind=?`, msg, s.now().Unix(), c.videoID, c.kind); err != nil {
 		s.log().Error("channels: requeue", "video", c.videoID, "err", err)
 	}
-	wait := s.pushedBack()
+	var wait time.Duration
+	if errors.Is(cause, ytdlp.ErrYouTubeBlocked) {
+		// Refused by the shared breaker without a run: its pause applies, the
+		// worker's own cooldown does not grow.
+		wait = max(s.Breaker.OpenFor(), time.Minute)
+	} else {
+		wait = s.pushedBack()
+	}
 	s.log().Warn("channels: YouTube pushed back, episode downloads pause", "video", c.videoID, "for", wait, "err", msg)
 	return wait
 }

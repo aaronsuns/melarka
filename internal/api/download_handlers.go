@@ -530,6 +530,11 @@ func (s *Server) downloadFail(w http.ResponseWriter, err error) {
 		writeCoded(w, 404, "bilibili_unavailable", "that Bilibili video can't be reached from this server")
 	case errors.Is(err, context.DeadlineExceeded):
 		writeCoded(w, 504, "lookup_timeout", "looking up the link took too long; try again or paste a shorter list")
+	case errors.Is(err, ytdlp.ErrYouTubeBlocked) || ytdlp.Classify(err.Error()) != ytdlp.KindUnknown:
+		// YouTube refusing (or the breaker saying so without a run), yt-dlp out of
+		// date, no route to YouTube: a clear 502 code, never a 500.
+		s.Log.Warn("youtube lookup", "err", ytdlp.LastLine(err.Error()))
+		writeYouTubeFailure(w, err)
 	default:
 		s.fail(w, err)
 	}

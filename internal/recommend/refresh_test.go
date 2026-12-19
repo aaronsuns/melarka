@@ -504,3 +504,24 @@ func TestMuteSeedStopsRecommendingFromASong(t *testing.T) {
 		t.Fatal("muting must not dislike the song")
 	}
 }
+
+// YouTube pushing back stops a refresh at the first refused call: the other
+// seeds are not tried, and yesterday's list stays.
+func TestRefreshStopsWhenBreakerRefuses(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	u := e.user("u")
+	for i, name := range []string{"A", "B", "C"} {
+		s := e.track("Seed"+name, "artist"+name, 200)
+		e.play(u, s, 3, t0, 200)
+		e.download(u, "seedvideo0"+string(rune('1'+i)), "done", s)
+	}
+	e.yt.err = ytdlp.ErrYouTubeBlocked
+	err := e.svc.Refresh(ctx, u)
+	if !errors.Is(err, ytdlp.ErrYouTubeBlocked) {
+		t.Fatalf("err = %v", err)
+	}
+	if _, m := e.yt.calls(); len(m) != 1 {
+		t.Fatalf("mix calls after a refusal: %v, want 1", m)
+	}
+}

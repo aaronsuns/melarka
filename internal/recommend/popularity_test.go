@@ -2,6 +2,7 @@ package recommend
 
 import (
 	"context"
+	"errors"
 	"math"
 	"slices"
 	"testing"
@@ -58,12 +59,12 @@ func TestBoostRanksByQualityAndCaches(t *testing.T) {
 	}
 	e.clock.Add(29 * 24 * time.Hour)
 	boosted(e.svc, ctx, u, rs)
-	if len(e.yt.statsAsked) != 4 || e.yt.statsAsked[3] != "gone_000000" { // only the failed one again
+	if len(e.yt.statsAsked) != 3 { // the failed one is a remembered miss too: not asked again
 		t.Fatalf("cache: asked %v", e.yt.statsAsked)
 	}
 	e.clock.Add(2 * 24 * time.Hour)
 	boosted(e.svc, ctx, u, rs)
-	if len(e.yt.statsAsked) != 7 {
+	if len(e.yt.statsAsked) != 6 {
 		t.Fatalf("after 31 days: asked %v", e.yt.statsAsked)
 	}
 }
@@ -149,5 +150,43 @@ func TestListCarriesCounts(t *testing.T) {
 				t.Fatalf("%+v", it)
 			}
 		}
+	}
+}
+
+// While the YouTube breaker is open no lookup is made and no daily budget is
+// spent; a push-back (as opposed to a video YouTube will not describe) is not
+// remembered as a miss.
+func TestBoostBreakerOpenAsksNothing(t *testing.T) {
+	e := newEnv(t)
+	u := e.user("alice")
+	e.yt.stats = map[string][2]int64{"good_000000": {1_000_000, 10_000}}
+	br := &ytdlp.Breaker{Now: e.clock.Now}
+	e.svc.Breaker = br
+	rs := []ranked{{video: ytdlp.Video{ID: "good_000000"}, score: 1}}
+	ctx := context.Background()
+	br.Trip()
+	e.svc.boost(ctx, u, rs)
+	if len(e.yt.statsAsked) != 0 {
+		t.Fatalf("asked while open: %v", e.yt.statsAsked)
+	}
+	br.Reset()
+	e.svc.boost(ctx, u, rs)
+	if len(e.yt.statsAsked) != 1 {
+		t.Fatalf("after it closed: %v", e.yt.statsAsked)
+	}
+}
+
+func TestBoostPushBackIsNotRememberedAsMiss(t *testing.T) {
+	e := newEnv(t)
+	u := e.user("alice")
+	e.yt.statsErr = errors.New("yt-dlp: exit status 1: ERROR: Sign in to confirm you're not a bot")
+	rs := []ranked{{video: ytdlp.Video{ID: "good_000000"}, score: 1}}
+	ctx := context.Background()
+	e.svc.boost(ctx, u, rs)
+	e.yt.statsErr = nil
+	e.yt.stats = map[string][2]int64{"good_000000": {1_000_000, 10_000}}
+	e.svc.boost(ctx, u, rs)
+	if len(e.yt.statsAsked) != 2 {
+		t.Fatalf("asked %v: a push-back must be retried later", e.yt.statsAsked)
 	}
 }

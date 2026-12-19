@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -665,5 +666,35 @@ func TestYouTubeSearchFailureIsClassified(t *testing.T) {
 		if r.StatusCode != 502 || code(b) != c.code {
 			t.Errorf("%q: got %d %s, want 502 %s", c.stderr, r.StatusCode, b, c.code)
 		}
+	}
+}
+
+// A YouTube refusal while queueing a link is a clear 502 with a stable code,
+// never a 500 "internal error" (the iPhone app and web show error.<code>).
+func TestDownloadFailMapsYouTubeTrouble(t *testing.T) {
+	s := &Server{Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	for _, c := range []struct {
+		err  error
+		want string
+	}{
+		{errors.New("yt-dlp: exit status 1: ERROR: [youtube] abc: Sign in to confirm you're not a bot"), "youtube_blocked"},
+		{ytdlp.ErrYouTubeBlocked, "youtube_blocked"},
+		{fmt.Errorf("resolve: %w", ytdlp.ErrYouTubeBlocked), "youtube_blocked"},
+		{errors.New("yt-dlp: exit status 1: ERROR: Unable to extract player response"), "youtube_outdated"},
+		{errors.New("yt-dlp: exit status 1: ERROR: Unable to download webpage: <urlopen error timed out>"), "youtube_network"},
+	} {
+		w := httptest.NewRecorder()
+		s.downloadFail(w, c.err)
+		var body struct{ Code string }
+		json.NewDecoder(w.Body).Decode(&body)
+		if w.Code != 502 || body.Code != c.want {
+			t.Errorf("%v → %d %q, want 502 %q", c.err, w.Code, body.Code, c.want)
+		}
+	}
+	// Anything else still is a 500.
+	w := httptest.NewRecorder()
+	s.downloadFail(w, errors.New("disk on fire"))
+	if w.Code != 500 {
+		t.Errorf("unrelated error → %d", w.Code)
 	}
 }

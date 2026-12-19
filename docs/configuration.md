@@ -129,6 +129,13 @@ a signed-in session does. Export your YouTube cookies from a browser that is sig
 restart. Use an account you can afford to lose: Google may flag a server using a session.
 Each yt-dlp run gets its own copy of the file, since yt-dlp rewrites the one it is given.
 
+While YouTube is pushing back, Melarka stops asking: the first bot check opens one server-wide
+pause (5 minutes, then 10, then 20 while it goes on), during which every YouTube call (search,
+download, preview, recommendations, channel polling) fails at once with "YouTube is refusing this
+server right now" (`youtube_blocked`) without running yt-dlp. Queued YouTube downloads wait instead
+of failing, Bilibili and everything else carry on, and after the pause one run is let through to
+test the water. Background work also keeps a few seconds between its YouTube runs.
+
 ## For you
 
 Home shows **For you** (为你推荐): about 30 YouTube songs picked for each user from up to ten

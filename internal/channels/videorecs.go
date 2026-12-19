@@ -115,6 +115,9 @@ func (s *Service) refreshVideoRecs(ctx context.Context, userID int64, budgeted b
 			}
 			failed, lastErr = failed+1, err
 			s.log().Warn("channels: 视频 mix", "video", sd.video, "err", err)
+			if errors.Is(err, ytdlp.ErrYouTubeBlocked) {
+				break
+			}
 			continue
 		}
 		mixes = append(mixes, seedMix{seedVideo: sd.video, weight: float64(sd.times), videos: vids})

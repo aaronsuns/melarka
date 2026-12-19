@@ -252,7 +252,7 @@ func PushBack(err error) bool {
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrBilibiliThrottled) {
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrBilibiliThrottled) || errors.Is(err, ErrYouTubeBlocked) {
 		return true
 	}
 	msg := err.Error()
