@@ -64,6 +64,7 @@ Melarka release is installed the same way, within 15 minutes of being published.
   in `resign.env` to a command that sends one: it gets the subject as its last argument and the
   details on standard input.
 - Logs are in `~/Library/Logs/melarka-resign/`; `ios/scripts/resign.sh uninstall` stops it.
+- With several devices, each kind of problem is reported once a day for all of them, not once per device.
 - A second device (an iPad, say): put its identifier in `~/.config/melarka/resign-ipad.env` and run
   `MELARKA_INSTANCE=ipad ios/scripts/resign.sh install`. It gets its own job, state and logs
   (`...resign-ipad`); use the same `MELARKA_INSTANCE=ipad` with `status` and `uninstall`.

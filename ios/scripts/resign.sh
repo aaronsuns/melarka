@@ -27,7 +27,7 @@ SUF=${INST:+-$INST}
 LABEL=io.github.aaronsuns.melarka.resign${INST:+.$INST}
 REPO=https://github.com/aaronsuns/melarka.git
 CONFIG=$HOME/.config/melarka/resign$SUF.env
-STATE="$HOME/Library/Application Support/melarka-resign$SUF"   # src/, dd/, expires, version, notified
+STATE="$HOME/Library/Application Support/melarka-resign$SUF"   # src/, dd/, expires, version
 LOGDIR=$HOME/Library/Logs/melarka-resign$SUF
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 PLIST=$HOME/Library/LaunchAgents/$LABEL.plist
@@ -109,17 +109,35 @@ expires=$(expires)
 left=$(( expires - now ))
 expiry_text() { (( expires > 0 )) && when "$expires" || echo "unknown"; }
 
-# At most once per 12 hours. $1 = subject, rest = body lines.
+# Every device (MELARKA_INSTANCE) runs this on its own, so one cause (a locked Mac, say) hits them all at once.
+# They share the "already told" stamp: one message per subject a day, listing every device.
+devices() {
+  local f n e state
+  for f in "$HOME/Library/Application Support"/melarka-resign*/expires; do
+    [ -f "$f" ] || continue
+    n=$(basename "$(dirname "$f")"); n=${n#melarka-resign}; n=${n#-}
+    e=$(cat "$f"); state=expires; (( e > now )) || state=EXPIRED
+    echo "  ${n:-iphone}: $state $(when "$e")"
+  done
+}
+
+# At most once a day per subject, across devices. $1 = subject, rest = body lines.
 notify() {
-  local last; last=$(cat "$STATE/notified" 2>/dev/null || echo 0)
-  if (( now - last < 12 * 3600 )); then log "not notifying again yet: $1"; return; fi
+  local stamp last lock
+  stamp="$HOME/Library/Application Support/melarka-resign-notified-${1// /-}"
+  lock=$stamp.lock
+  find "$lock" -prune -mmin +5 -exec rmdir {} \; 2>/dev/null   # left behind by a killed run
+  mkdir "$lock" 2>/dev/null || { log "not notifying: another device is doing it: $1"; return; }
+  last=$(cat "$stamp" 2>/dev/null || echo 0)
+  if (( now - last < 24 * 3600 )); then rmdir "$lock"; log "not notifying again yet: $1"; return; fi
+  echo "$now" > "$stamp"; rmdir "$lock"
   osascript -e 'on run a' -e 'display notification (item 2 of a) with title "Melarka re-sign" subtitle (item 1 of a)' \
     -e 'end run' "$1" "${2:-}" >/dev/null 2>&1 || true
   if [ -n "${NOTIFY_CMD:-}" ]; then
-    { printf '%s\n' "${@:2}"; echo; echo "Log: $LOG"; echo; tail -n 25 "$LOG"; } |
-      /bin/bash -c "$NOTIFY_CMD \"\$1\"" notify "Melarka re-sign: $1" || log "NOTIFY_CMD failed"
+    { printf '%s\n' "${@:2}"; echo; echo "All devices:"; devices; echo; echo "Log: $LOG"; echo; tail -n 25 "$LOG"; } |
+      /bin/bash -c "$NOTIFY_CMD \"\$1\"" notify "Melarka re-sign: $1" || { rm -f "$stamp"; log "NOTIFY_CMD failed"; }
   fi
-  echo "$now" > "$STATE/notified"; log "notified: $1"
+  log "notified: $1"
 }
 
 fail() {
@@ -244,5 +262,4 @@ newexp=$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$iso" +%s) || fail "bad profile dat
 xcrun devicectl device install app --device "$MELARKA_DEVICE" "$app" || fail "install on the phone failed"
 echo "$newexp" > "$STATE/expires"
 echo "$version" > "$STATE/version"
-rm -f "$STATE/notified"
 log "installed Melarka $version; expires $(when "$newexp")"
