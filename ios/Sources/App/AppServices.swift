@@ -508,6 +508,9 @@ import CryptoKit
         let root = serverDir.appendingPathComponent(String(user), isDirectory: true)
         if let s = userCache.store, s.root == root, s.api === api { return }
         dropSync()
+        // The old store first: it writes its index on close, and the new one reads that index (and deletes
+        // the files no index entry accounts for) when it is made.
+        userCache.set(nil)
         userCache.set(CacheStore(root: root, api: api, network: network, capBytes: Int64(cacheCapGB) << 30,
                                  now: { [weak self] in self?.now() ?? Date() }))
     }

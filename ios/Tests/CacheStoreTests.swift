@@ -336,6 +336,30 @@ final class CacheStoreTests: CacheTestCase {
         XCTAssertEqual(cache.usedBytes, 321)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("staging").path), [])
     }
+
+    // iOS empties Library/Caches when space runs short: the songs must not live there.
+    func testDefaultRootIsNotInTheCachesFolder() {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].path
+        XCTAssertFalse(CacheStore.defaultRoot().path.hasPrefix(caches))
+    }
+
+    func testLegacyCachesFolderMovesOnceAndKeepsItsFiles() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent("migrate-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: base) }
+        let old = base.appendingPathComponent("Caches/lark"), new = base.appendingPathComponent("Support/lark-cache")
+        try fm.createDirectory(at: old.appendingPathComponent("s/5/files"), withIntermediateDirectories: true)
+        try Data("audio".utf8).write(to: old.appendingPathComponent("s/5/files/1.m4a"))
+        CacheStore.migrateLegacyRoot(from: old, to: new)
+        XCTAssertEqual(try Data(contentsOf: new.appendingPathComponent("s/5/files/1.m4a")), Data("audio".utf8))
+        XCTAssertFalse(fm.fileExists(atPath: old.path))
+        // A new folder that exists is never replaced by an old one.
+        try fm.createDirectory(at: old, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: old.appendingPathComponent("stray"))
+        CacheStore.migrateLegacyRoot(from: old, to: new)
+        XCTAssertTrue(fm.fileExists(atPath: old.appendingPathComponent("stray").path))
+        XCTAssertTrue(fm.fileExists(atPath: new.appendingPathComponent("s/5/files/1.m4a").path))
+    }
 }
 
 /// The index is written at most once per `indexWriteDelay`, and flushed when it must be.
@@ -410,4 +434,5 @@ final class CacheSpaceTests: CacheTestCase {
         XCTAssertFalse(CacheStore.isOutOfSpace(URLError(.notConnectedToInternet)))
         XCTAssertFalse(CacheStore.isOutOfSpace(LarkError.http(status: 500, code: nil)))
     }
+
 }

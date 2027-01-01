@@ -7,6 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+## [0.2.35] - 2026-12-19
+
+### Fixed
+
+- **iPhone: offline songs no longer vanish.** The cached favorites lived in `Library/Caches`, which iOS empties
+  when the phone runs short of space, so offline play said "no cached songs" while downloaded episodes (kept
+  elsewhere) still played. Songs are now kept in `Application Support`, like episodes; an update moves
+  the old folder across. Free space for a download is now measured the way iOS counts room for something the
+  user asked for, and a new cache store is only made after the old one has written its index.
+- **Settings shows what the offline cache holds.** Under Cache: "Offline songs: 12 of 480 favorites", and when some
+  are missing, why (the phone is short of space, the cache limit is full, Wi-Fi was lost or never found).
+
 ## [0.2.34] - 2026-12-19
 
 ### Fixed
