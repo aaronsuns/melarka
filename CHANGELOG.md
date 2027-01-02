@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+### Fixed
+
+- A song downloaded from Bilibili no longer makes the server log "invalid or disallowed URL" when it looks for
+  missing video details (that lookup is YouTube-only).
+
 ## [0.2.37] - 2027-01-02
 
 ### Changed

@@ -102,11 +102,12 @@ func (s *Service) BackfillMeta(ctx context.Context, gate Gate, every time.Durati
 	return stored, nil
 }
 
-// nextMissingMeta: a video a visible downloaded song came from, with no
-// video_meta row and not failed this run; newest download first.
+// nextMissingMeta: a YouTube video (11-character id; VideoMeta reads no other
+// source) a visible downloaded song came from, with no video_meta row and not
+// failed this run; newest download first.
 func (s *Service) nextMissingMeta(ctx context.Context) (string, bool, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT DISTINCT d.video_id FROM downloads d JOIN tracks t ON t.id=d.track_id
-		WHERE d.status='done' AND d.video_id!='' AND t.status!='trashed'
+		WHERE d.status='done' AND length(d.video_id)=11 AND t.status!='trashed'
 		  AND NOT EXISTS (SELECT 1 FROM video_meta m WHERE m.video_id=d.video_id)
 		ORDER BY d.id DESC LIMIT 50`)
 	if err != nil {

@@ -80,3 +80,26 @@ func TestMetaBackfillAndRetag(t *testing.T) {
 		t.Fatalf("second run filled %d, gate %d", n, gate.n)
 	}
 }
+
+// The backfill asks YouTube, so a Bilibili download without Meta is not a candidate.
+func TestMetaBackfillSkipsBilibili(t *testing.T) {
+	e := newEnv(t, true)
+	e.start(t)
+	ctx := context.Background()
+	const id = "v1_0000000x"
+	e.fake.mu.Lock()
+	e.fake.entries = []entry{{id, "Song", "C"}}
+	e.fake.mu.Unlock()
+	jobs, err := e.svc.Enqueue(ctx, e.alice, watchURL(id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.waitStatus(t, jobs[0].ID, StatusDone)
+	if _, err := e.svc.DB.Exec(`UPDATE downloads SET video_id='BV1xx411c7mD' WHERE id=?`, jobs[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	gate := &countGate{}
+	if n, err := e.svc.BackfillMeta(ctx, gate, 0, 10); err != nil || n != 0 || gate.n != 0 {
+		t.Fatalf("filled %d, gate %d, %v", n, gate.n, err)
+	}
+}
