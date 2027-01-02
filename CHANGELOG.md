@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+## [0.2.36] - 2027-01-02
+
+### Changed
+
+- **Newer server image.** Alpine 3.25 with ffmpeg 9.1, and rebuilt on current Go and Node images. The web app's
+  libraries are updated too. Nothing changes in how Melarka is used.
+
 ## [0.2.35] - 2026-12-19
 
 ### Fixed
@@ -652,7 +659,10 @@ The first public release.
 - **Admin console** for users, pending songs, downloads, trash, libraries and yt-dlp updates.
 - **Version reporting** in `lark --version`, `GET /api/v1/info` and the settings pages.
 
-[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.33...HEAD
+[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.36...HEAD
+[0.2.36]: https://github.com/aaronsuns/melarka/compare/v0.2.35...v0.2.36
+[0.2.35]: https://github.com/aaronsuns/melarka/compare/v0.2.34...v0.2.35
+[0.2.34]: https://github.com/aaronsuns/melarka/compare/v0.2.33...v0.2.34
 [0.2.33]: https://github.com/aaronsuns/melarka/compare/v0.2.32...v0.2.33
 [0.2.32]: https://github.com/aaronsuns/melarka/compare/v0.2.31...v0.2.32
 [0.2.31]: https://github.com/aaronsuns/melarka/compare/v0.2.30...v0.2.31
