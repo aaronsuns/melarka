@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+## [0.2.37] - 2027-01-02
+
 ### Changed
 
 - **Last.fm now needs Pro, and Melarka says so.** Since 1 December 2026 Last.fm refuses keys whose owner has no
@@ -665,7 +667,8 @@ The first public release.
 - **Admin console** for users, pending songs, downloads, trash, libraries and yt-dlp updates.
 - **Version reporting** in `lark --version`, `GET /api/v1/info` and the settings pages.
 
-[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.36...HEAD
+[Unreleased]: https://github.com/aaronsuns/melarka/compare/v0.2.37...HEAD
+[0.2.37]: https://github.com/aaronsuns/melarka/compare/v0.2.36...v0.2.37
 [0.2.36]: https://github.com/aaronsuns/melarka/compare/v0.2.35...v0.2.36
 [0.2.35]: https://github.com/aaronsuns/melarka/compare/v0.2.34...v0.2.35
 [0.2.34]: https://github.com/aaronsuns/melarka/compare/v0.2.33...v0.2.34
