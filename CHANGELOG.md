@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The serve
 
 ## [Unreleased]
 
+### Changed
+
+- **Last.fm now needs Pro, and Melarka says so.** Since 1 December 2026 Last.fm refuses keys whose owner has no
+  Pro subscription. Admin → System and the log now explain it, and the server asks again once a day instead of
+  every minute.
+
 ## [0.2.36] - 2027-01-02
 
 ### Changed

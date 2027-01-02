@@ -28,6 +28,7 @@ type Worker struct {
 	MaxTags    int           // default 6
 	Idle       time.Duration // nothing to do → sleep; default 10m
 	ErrBackoff time.Duration // any error → sleep; default 1m
+	ProBackoff time.Duration // Last.fm wants Pro → sleep; default 24h
 	ArtistTTL  time.Duration // artist cache lifetime; default 90 days
 	SkipFor    time.Duration // a track Last.fm couldn't answer for is retried after this; default 24h
 	Now        func() time.Time
@@ -232,6 +233,10 @@ func (w *Worker) Run(ctx context.Context) {
 	for ctx.Err() == nil {
 		did, err := w.Step(ctx)
 		switch {
+		case errors.Is(err, ErrProRequired) && ctx.Err() == nil:
+			wait := orDur(w.ProBackoff, 24*time.Hour)
+			log.Warn("last.fm is off: subscribe to Last.fm Pro with the account that owns LARK_LASTFM_API_KEY, or remove the key", "err", err, "retry_in", wait)
+			sleep(ctx, wait)
 		case err != nil:
 			if ctx.Err() != nil {
 				return

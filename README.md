@@ -225,7 +225,9 @@ you leave out keeps its default. Every key and variable is described in
 The ones you are most likely to change:
 
 - `LARK_LANGUAGE` (or `language`): the default UI language, `en`, `zh-Hans`, `zh-Hant` or `sv`.
-- `LARK_LASTFM_API_KEY`: turns on tags from Last.fm and Last.fm's similar tracks in **For you**.
+- `LARK_LASTFM_API_KEY`: turns on tags from Last.fm and Last.fm's similar tracks in **For you**. Since 1 December 2026
+  Last.fm [requires a paid Pro subscription](https://support.last.fm/t/121030) from whoever owns the key; without it
+  Melarka says so in Admin → System and in its log, and everything else works as before.
 - `LARK_VIDEO_SOURCES`: `youtube` (default), `bilibili`, `youtube,bilibili` or `none`; an admin can
   change it later in Admin → System.
 - `TZ` in `docker-compose.yml`: the local time of the nightly refresh (UTC if unset).

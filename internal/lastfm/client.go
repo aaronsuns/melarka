@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -29,7 +30,13 @@ type Client struct {
 
 	mu   sync.Mutex
 	last time.Time
+
+	proRequired atomic.Bool // the latest answer was error 33
 }
+
+// ProRequired reports that Last.fm refuses this key because its owner has no Pro
+// subscription. The next good answer clears it.
+func (c *Client) ProRequired() bool { return c.proRequired.Load() }
 
 type Tag struct {
 	Name  string
@@ -45,6 +52,11 @@ var ErrNotFound = errors.New("lastfm: not found")
 // key), 11 (offline), 16 (temporarily unavailable), 26 (key suspended) and
 // 29 (rate limited).
 var ErrUnavailable = errors.New("lastfm: unavailable")
+
+// ErrProRequired is Last.fm error 33. Since 2026-12-01 every method but scrobbling
+// and sign-in needs the key's owner to have Last.fm Pro, so nothing here works
+// without it. It is also an ErrUnavailable: no track is to blame.
+var ErrProRequired = fmt.Errorf("%w: Last.fm now requires a Pro subscription for the owner of the API key (error 33)", ErrUnavailable)
 
 func unavailableCode(code int) bool {
 	switch code {
@@ -165,6 +177,10 @@ func (c *Client) call(ctx context.Context, q url.Values) ([]byte, error) {
 	if jerr == nil && r.Error == 6 {
 		return nil, ErrNotFound
 	}
+	if jerr == nil && r.Error == 33 {
+		c.proRequired.Store(true)
+		return nil, ErrProRequired
+	}
 	if jerr == nil && unavailableCode(r.Error) {
 		return nil, fmt.Errorf("%w: error %d: %s", ErrUnavailable, r.Error, r.Message)
 	}
@@ -180,6 +196,7 @@ func (c *Client) call(ctx context.Context, q url.Values) ([]byte, error) {
 	if r.Error != 0 {
 		return nil, fmt.Errorf("lastfm: error %d: %s", r.Error, r.Message)
 	}
+	c.proRequired.Store(false)
 	return body, nil
 }
 

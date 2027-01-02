@@ -80,6 +80,7 @@ export default function SystemPage() {
       </div>
       {updateMsg && <p className="muted">{updateMsg}</p>}
       {updateError && <p className="error">{updateError}</p>}
+      <LastFMProNotice />
       <VideoSourcesCard />
       <UsagePing />
     </>
@@ -113,6 +114,31 @@ function YtdlpAutoUpdate({ info }: { info: YtdlpInfo }) {
       ) : null}
     </>
   );
+}
+
+// Last.fm wants its key owners to pay since 2026-12-01: without this the tags just stop, silently.
+function LastFMProNotice() {
+  const t = useT();
+  const [pro, setPro] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .lastfm()
+      .then((r) => {
+        if (!cancelled) setPro(!!r.pro_required);
+      })
+      .catch(() => {}); // only a notice: the page's own errors say enough
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return pro ? (
+    <p className="error small" role="alert">
+      {t("admin.system.lastfmPro")}
+    </p>
+  ) : null;
 }
 
 // The anonymous install count (internal/usageping): on by default; LARK_USAGE_PING=off locks it off.

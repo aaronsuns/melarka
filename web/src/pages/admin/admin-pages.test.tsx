@@ -586,6 +586,22 @@ test("更新 stays disabled past the timeout message until the real request actu
   }
 });
 
+const lastfmRoutes = (pro_required: boolean) => ({
+  "GET /api/v1/admin/ytdlp": () => ({ body: { version: "2026.01.01", path: "/data/yt-dlp" } }),
+  "GET /api/v1/admin/lastfm": () => ({ body: { configured: true, pro_required } }),
+});
+
+test("says when Last.fm refuses the key because it needs Pro", async () => {
+  renderWithApp(<SystemPage />, { role: "admin", path: "/admin/system", routes: lastfmRoutes(true) });
+  expect(await screen.findByRole("alert")).toHaveTextContent(/Last\.fm.*Pro/);
+});
+
+test("says nothing about Last.fm while it works", async () => {
+  renderWithApp(<SystemPage />, { role: "admin", path: "/admin/system", routes: lastfmRoutes(false) });
+  expect(await screen.findByText(/当前版本/)).toBeInTheDocument();
+  expect(screen.queryByText(/Last\.fm/)).not.toBeInTheDocument();
+});
+
 const newerRoutes = (newer: boolean) => ({
   "GET /api/v1/admin/ytdlp": () => ({ body: { version: "2026.01.01", path: "/data/yt-dlp" } }),
   "GET /api/v1/admin/update-check": () => ({

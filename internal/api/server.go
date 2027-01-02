@@ -101,6 +101,8 @@ type Server struct {
 	UsagePing *usageping.Service
 	// UpdateCheck is the daily newer-release check shown to admins (Admin → System).
 	UpdateCheck *updatecheck.Service
+	// LastFM is nil when no Last.fm key is set.
+	LastFM LastFMStatus
 	// VideoSources says which video sources (YouTube, Bilibili) are on.
 	VideoSources *videosrc.Service
 	Log          *slog.Logger

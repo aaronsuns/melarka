@@ -215,6 +215,9 @@ func run(log *slog.Logger) error {
 		Tags:  tagStore, Vocab: vocab, Lyrics: lyricsSvc, Artwork: artworkSvc, Trash: trashSvc, Scans: scans, MusicRoot: cfg.MusicRoot, Log: log,
 		Downloads: downloads, YT: ytClient, YtHealth: ytHealth, YtDlpBin: ytdlpBin, YtDlpPath: cfg.YtDlpPath,
 	}
+	if lastfmClient != nil {
+		srv.LastFM = lastfmClient
+	}
 	// The opt-in anonymous install count (Admin → System); off unless an admin turned it on.
 	srv.UsagePing = &usageping.Service{DB: d, Version: buildinfo.Version, Log: log, Off: !cfg.UsagePing}
 	if on, _ := srv.UsagePing.Enabled(ctx); on {
